@@ -4,6 +4,7 @@
 
 ### Added
 
+* Add `content(...)` and `content_type = ...` attributes to `IntoParams` `#[param(...)]` to render parameter schemas under `content` (https://github.com/juhaku/utoipa/pull/1601)
 * Add support for expression for `title` and `names` (https://github.com/juhaku/utoipa/pull/1524)
 * Add support for merging `OpenApi` derives with `merge(...)` (https://github.com/juhaku/utoipa/pull/1304)
 

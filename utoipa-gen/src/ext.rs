@@ -97,6 +97,7 @@ pub enum ArgumentIn {
     Query,
 }
 
+#[derive(Clone)]
 #[cfg_attr(feature = "debug", derive(Debug))]
 pub struct ExtSchema<'a>(TypeTree<'a>);
 

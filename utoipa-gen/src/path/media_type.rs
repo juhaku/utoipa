@@ -42,7 +42,7 @@ use encoding::Encoding;
 /// * **examples** Optional multiple examples of the media type value.
 /// * **encoding** Optional map between property names and their encoding information.
 /// * **extensions** Optional custom extensions prefixing with `x-`.#[derive(Default)]
-#[derive(Default)]
+#[derive(Default, Clone)]
 #[cfg_attr(feature = "debug", derive(Debug))]
 pub struct MediaTypeAttr<'m> {
     pub content_type: Option<parse_utils::LitStrOrExpr>, // if none, true guess
@@ -242,6 +242,7 @@ pub trait MediaTypePathExt<'a> {
     fn get_component_schema(&self) -> Result<Option<ComponentSchema>, Diagnostics>;
 }
 
+#[derive(Clone)]
 #[cfg_attr(feature = "debug", derive(Debug))]
 #[allow(unused)]
 pub enum Schema<'a> {
@@ -300,7 +301,7 @@ impl ToTokensDiagnostics for Schema<'_> {
 }
 
 #[cfg_attr(feature = "debug", derive(Debug))]
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub enum DefaultSchema<'d> {
     Ref(parse_utils::LitStrOrExpr),
     TypePath(ParsedType<'d>),
@@ -436,6 +437,7 @@ impl<'r> From<ParsedType<'r>> for Schema<'r> {
 }
 
 // inline(syn::TypePath) | syn::TypePath
+#[derive(Clone)]
 #[cfg_attr(feature = "debug", derive(Debug))]
 pub struct ParsedType<'i> {
     pub ty: Cow<'i, Type>,

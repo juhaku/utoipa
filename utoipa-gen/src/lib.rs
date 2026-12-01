@@ -2390,6 +2390,18 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 /// * `example = ...` Can be method reference or _`json!(...)`_. Given example
 ///   will override any example in underlying parameter type.
 ///
+/// * `content_type = ...` Literal string or expression media type e.g. _`"application/json"`_.
+///   Shortcut that renders the parameter's schema (and `example`) under a [`content`][content] map
+///   keyed by the media type instead of the parameter's `schema`. Use this for parameters with
+///   complex serialization, e.g. a JSON-encoded header value. Cannot be used together with
+///   `content(...)`.
+///
+/// * `content((...), (...))` Defines one or more media type representations for the parameter under
+///   its [`content`][content] map instead of `schema`. Supports the same syntax as
+///   [multiple request body content][`macro@path#multiple-request-body-content`], e.g.
+///   `(Filter = "application/json", example = ...)` or `(inline(Filter) = "application/xml")`.
+///   Cannot be used together with `content_type` or `schema_with`.
+///
 /// * `value_type = ...` Can be used to override default type derived from type of the field used in OpenAPI spec.
 ///   This is useful in cases where the default type does not correspond to the actual type e.g. when
 ///   any third-party types are used which are not [`ToSchema`][to_schema]s nor [`primitive` types][primitive].
@@ -2652,6 +2664,25 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 /// }
 /// ```
 ///
+/// _**Define parameter [`content`][content] media types with `content(...)`.**_
+/// ```rust
+/// # use utoipa::{IntoParams, ToSchema};
+/// #[derive(ToSchema)]
+/// struct Filter {
+///     name: String,
+/// }
+///
+/// #[derive(IntoParams)]
+/// #[into_params(parameter_in = Header)]
+/// struct HeaderParams {
+///     #[param(content(
+///         (Filter = "application/json", example = json!({"name": "foo"})),
+///         (inline(Filter) = "application/xml")
+///     ))]
+///     filter: Option<Filter>,
+/// }
+/// ```
+///
 /// [to_schema]: trait.ToSchema.html
 /// [known_format]: openapi/schema/enum.KnownFormat.html
 /// [xml]: openapi/xml/struct.Xml.html
@@ -2663,6 +2694,7 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 /// [primitive]: https://doc.rust-lang.org/std/primitive/index.html
 /// [serde attributes]: https://serde.rs/attributes.html
 /// [to_schema_xml]: macro@ToSchema#xml-attribute-configuration-options
+/// [content]: https://spec.openapis.org/oas/latest.html#fixed-fields-for-use-with-content
 pub fn into_params(input: TokenStream) -> TokenStream {
     let DeriveInput {
         attrs,

@@ -7,7 +7,7 @@ use syn::{parenthesized, Error, LitStr, Token};
 use crate::{parse_utils, AnyValue};
 
 // (name = (summary = "...", description = "...", value = "..", data_value = "..", serialized_value = "..", external_value = "..."))
-#[derive(Default)]
+#[derive(Default, Clone)]
 #[cfg_attr(feature = "debug", derive(Debug))]
 pub struct Example {
     pub(super) name: String,

@@ -6,7 +6,7 @@ use syn::{parenthesized, Error, Token};
 use crate::parse_utils;
 
 // (content_type = "...", explode = true, allow_reserved = false,)
-#[derive(Default)]
+#[derive(Default, Clone)]
 #[cfg_attr(feature = "debug", derive(Debug))]
 pub struct Encoding {
     pub(super) content_type: Option<parse_utils::LitStrOrExpr>,

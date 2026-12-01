@@ -1236,6 +1236,91 @@ fn derive_into_params_option_with_deserialize_with_is_required() {
 }
 
 #[test]
+fn derive_into_params_with_content_type() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    struct Filter {
+        name: String,
+        limit: Option<u32>,
+    }
+
+    #[derive(IntoParams)]
+    #[into_params(parameter_in = Header)]
+    #[allow(unused)]
+    struct Params {
+        /// JSON encoded filter.
+        #[param(content_type = "application/json", example = json!({"name": "foo", "limit": 10}))]
+        filter: Option<Filter>,
+        #[param(content_type = "application/json", inline)]
+        inline_filter: Filter,
+        plain: String,
+    }
+
+    #[utoipa::path(get, path = "/params", params(Params))]
+    #[allow(unused)]
+    fn get_params() {}
+    let operation = test_api_fn_doc! {
+        get_params,
+        operation: get,
+        path: "/params"
+    };
+
+    let value = operation.pointer("/parameters");
+
+    assert_json_snapshot!(value)
+}
+
+#[test]
+fn derive_into_params_with_content() {
+    const CUSTOM_JSON: &str = "application/vnd.filter+json";
+
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    struct Filter {
+        name: String,
+        limit: Option<u32>,
+    }
+
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    struct FilterV2 {
+        query: String,
+    }
+
+    #[derive(IntoParams)]
+    #[into_params(parameter_in = Header)]
+    #[allow(unused)]
+    struct Params {
+        /// Encoded filter supporting multiple media types.
+        #[param(content(
+            (Filter = "application/json", example = json!({"name": "foo", "limit": 10})),
+            (FilterV2 = CUSTOM_JSON, examples(
+                ("basic" = (summary = "Basic filter", value = json!({"query": "name:foo"})))
+            )),
+            (inline(Filter) = "application/xml"),
+            ("text/plain")
+        ))]
+        filter: Option<Filter>,
+        #[param(content((Filter), (ref("./filter.json") = "application/vnd.ext+json")))]
+        default_and_ref: Filter,
+        plain: String,
+    }
+
+    #[utoipa::path(get, path = "/params", params(Params))]
+    #[allow(unused)]
+    fn get_params() {}
+    let operation = test_api_fn_doc! {
+        get_params,
+        operation: get,
+        path: "/params"
+    };
+
+    let value = operation.pointer("/parameters");
+
+    assert_json_snapshot!(value)
+}
+
+#[test]
 fn derive_into_params_with_serde_skip() {
     #[derive(IntoParams, Serialize)]
     #[into_params(parameter_in = Query)]
