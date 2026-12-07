@@ -1,0 +1,31 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "oneOf": [
+    {
+      "default": null,
+      "type": "null"
+    },
+    {
+      "format": "int32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    }
+  ]
+}

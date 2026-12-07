@@ -1,0 +1,54 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "oneOf": [
+    {
+      "enum": [
+        "Ping"
+      ],
+      "type": "string"
+    },
+    {
+      "properties": {
+        "Pair": {
+          "items": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "Pair"
+      ],
+      "type": "object"
+    },
+    {
+      "properties": {
+        "Set": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "Set"
+      ],
+      "type": "object"
+    }
+  ]
+}
