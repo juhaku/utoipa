@@ -7,7 +7,7 @@ to look into changes introduced to **`utoipa-gen`**.
 
 ### Added
 
-* Add `extensions` to `Ref` (PR_LINK)
+* Add `extensions` to `Ref` (https://github.com/juhaku/utoipa/pull/1666)
 
 ### Fixed
 
