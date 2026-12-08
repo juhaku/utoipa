@@ -61,6 +61,20 @@ fn derive_map_ref() {
 }
 
 #[test]
+fn derive_struct_with_examples_on_list_and_map_fields() {
+    let value = api_doc! {
+        struct Probe {
+            #[schema(examples(json!(["a", "b"])))]
+            vec: Vec<String>,
+            #[schema(examples(json!({"a": "b"})))]
+            map: HashMap<String, String>,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_map_free_form_property() {
     let map = api_doc! {
         struct Map {
