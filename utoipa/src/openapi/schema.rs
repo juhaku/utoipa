@@ -2032,6 +2032,14 @@ builder! {
         /// Optional extensions `x-something`.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
+
+        /// Declares the [`Array`] as "read only".
+        #[serde(rename = "readOnly", skip_serializing_if = "Option::is_none")]
+        pub read_only: Option<bool>,
+
+        /// Declares the [`Array`] as "write only".
+        #[serde(rename = "writeOnly", skip_serializing_if = "Option::is_none")]
+        pub write_only: Option<bool>,
     }
 }
 
@@ -2055,6 +2063,8 @@ impl Default for Array {
             content_encoding: Default::default(),
             content_media_type: Default::default(),
             content_schema: Default::default(),
+            read_only: Default::default(),
+            write_only: Default::default(),
         }
     }
 }
@@ -2203,6 +2213,16 @@ impl ArrayBuilder {
     /// Add openapi extensions (`x-something`) for [`Array`].
     pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
         set_value!(self extensions extensions)
+    }
+
+    /// Add or change read only flag for [`Array`].
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        set_value!(self read_only Some(read_only))
+    }
+
+    /// Add or change write only flag for [`Array`].
+    pub fn write_only(mut self, write_only: bool) -> Self {
+        set_value!(self write_only Some(write_only))
     }
 
     to_array_builder!();
@@ -3216,6 +3236,17 @@ mod tests {
 
         let value = serde_json::to_value(&json_value).unwrap();
         assert_eq!(value.get("x-some-extension"), Some(&expected));
+    }
+
+    #[test]
+    fn array_with_read_only_and_write_only() {
+        let read_only = ArrayBuilder::new().read_only(true).build();
+        let write_only = ArrayBuilder::new().write_only(true).build();
+
+        let read_only = serde_json::to_value(&read_only).unwrap();
+        let write_only = serde_json::to_value(&write_only).unwrap();
+        assert_eq!(read_only.get("readOnly"), Some(&json!(true)));
+        assert_eq!(write_only.get("writeOnly"), Some(&json!(true)));
     }
 
     #[test]

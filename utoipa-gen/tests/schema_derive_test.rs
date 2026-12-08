@@ -251,6 +251,33 @@ fn derive_struct_with_extensions_on_non_scalar_fields() {
 }
 
 #[test]
+fn derive_struct_with_read_only_and_write_only_on_non_scalar_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    let value = api_doc! {
+        struct Probe {
+            #[schema(read_only)]
+            vec: Vec<String>,
+            #[schema(write_only)]
+            map: HashMap<String, String>,
+            #[schema(read_only)]
+            vec_reference: Vec<Color>,
+            #[schema(read_only)]
+            tuple: (String, i32),
+            #[schema(inline, write_only)]
+            option_inline_reference: Option<Color>,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_struct_with_defaults_success() {
     let book = api_doc! {
         struct Book {

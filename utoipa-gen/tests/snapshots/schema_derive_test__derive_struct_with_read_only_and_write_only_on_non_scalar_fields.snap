@@ -1,0 +1,68 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "properties": {
+    "map": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object",
+      "writeOnly": true
+    },
+    "option_inline_reference": {
+      "oneOf": [
+        {
+          "enum": [
+            "Red",
+            "Green"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "writeOnly": true
+    },
+    "tuple": {
+      "items": false,
+      "prefixItems": [
+        {
+          "type": "string"
+        },
+        {
+          "format": "int32",
+          "type": "integer"
+        }
+      ],
+      "readOnly": true,
+      "type": "array"
+    },
+    "vec": {
+      "items": {
+        "type": "string"
+      },
+      "readOnly": true,
+      "type": "array"
+    },
+    "vec_reference": {
+      "items": {
+        "$ref": "#/components/schemas/Color"
+      },
+      "readOnly": true,
+      "type": "array"
+    }
+  },
+  "required": [
+    "vec",
+    "map",
+    "vec_reference",
+    "tuple"
+  ],
+  "type": "object"
+}

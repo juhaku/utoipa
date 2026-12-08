@@ -924,6 +924,8 @@ impl ComponentSchema {
         let default = pop_feature!(features => Feature::Default(_));
         let deprecated = pop_feature!(features => Feature::Deprecated(_)).try_to_token_stream()?;
         let extensions = pop_feature!(features => Feature::Extensions(_));
+        let read_only = pop_feature!(features => Feature::ReadOnly(_));
+        let write_only = pop_feature!(features => Feature::WriteOnly(_));
 
         let additional_properties = additional_properties
             .as_ref()
@@ -990,6 +992,8 @@ impl ComponentSchema {
                 #deprecated
                 @default
                 @extensions
+                @read_only
+                @write_only
         }?);
 
         example.to_tokens(tokens)
@@ -1015,6 +1019,8 @@ impl ComponentSchema {
         let content_encoding = pop_feature!(features => Feature::ContentEncoding(_));
         let content_media_type = pop_feature!(features => Feature::ContentMediaType(_));
         let extensions = pop_feature!(features => Feature::Extensions(_));
+        let read_only = pop_feature!(features => Feature::ReadOnly(_));
+        let write_only = pop_feature!(features => Feature::WriteOnly(_));
 
         let child = type_tree
             .children
@@ -1100,6 +1106,8 @@ impl ComponentSchema {
         example.to_tokens(tokens)?;
         xml.to_tokens(tokens)?;
         extensions.to_tokens(tokens)?;
+        read_only.to_tokens(tokens)?;
+        write_only.to_tokens(tokens)?;
 
         Ok(())
     }
@@ -1272,6 +1280,8 @@ impl ComponentSchema {
                             quote_diagnostics_spanned! {type_path.span()=>
                                 utoipa::openapi::schema::OneOfBuilder::new()
                                     .item(#items_tokens)
+                                    @read_only
+                                    @write_only
                                     #nullable_item
                                 @title
                                 @default
