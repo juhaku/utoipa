@@ -17,6 +17,7 @@
 * Mark `Option` fields with `deserialize_with` or `with` and no `default` as required (https://github.com/juhaku/utoipa/pull/1627)
 * Put `examples` of list and map types on the array or object, instead of on `items` / `additionalProperties` (https://github.com/juhaku/utoipa/pull/1667)
 * Drop the `uuid` version upper bound so downstream users can pick newer `uuid` releases (https://github.com/juhaku/utoipa/issues/1655)
+* Emit all field attributes for `serde_json::Value` and `value_type = Object` fields, instead of dropping all but the description and `deprecated` (https://github.com/juhaku/utoipa/pull/1667)
 * Deny additional properties on struct variants of `deny_unknown_fields` enums (https://github.com/juhaku/utoipa/pull/1631)
 * Put field `extensions` on the field's own schema for arrays, maps, `serde_json::Value` and component references (inline or not), instead of on `items` / `additionalProperties` or dropping them (https://github.com/juhaku/utoipa/pull/1666)
 * Put field `read_only` and `write_only` on the field's own schema for arrays, maps, tuples and inline `Option` components, instead of on child schemas, dropping them or failing to compile (https://github.com/juhaku/utoipa/pull/1667)

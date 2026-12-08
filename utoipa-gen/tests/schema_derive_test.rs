@@ -2723,6 +2723,20 @@ fn derive_unnamed_structs_with_examples() {
 }
 
 #[test]
+fn derive_struct_with_field_attributes_on_value_and_object_fields() {
+    let value = api_doc! {
+        struct Probe {
+            #[schema(examples(json!(1)), default = json!(1), read_only)]
+            value: serde_json::Value,
+            #[schema(value_type = Object, examples(json!({})), read_only, extensions(("x-marker" = json!(true))))]
+            object: serde_json::Value,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_struct_with_examples() {
     let doc = api_doc! {
         #[derive(serde::Serialize, serde::Deserialize)]
