@@ -711,6 +711,10 @@ builder! {
         /// Declares the schema as "write only".
         #[serde(rename = "writeOnly", skip_serializing_if = "Option::is_none")]
         pub write_only: Option<bool>,
+
+        /// Marks the [`OneOf`] deprecated.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deprecated: Option<Deprecated>,
     }
 }
 
@@ -756,6 +760,7 @@ impl Default for OneOf {
             extensions: Default::default(),
             read_only: Default::default(),
             write_only: Default::default(),
+            deprecated: Default::default(),
         }
     }
 }
@@ -822,6 +827,11 @@ impl OneOfBuilder {
     /// Add or change write only flag for [`OneOf`].
     pub fn write_only(mut self, write_only: bool) -> Self {
         set_value!(self write_only Some(write_only))
+    }
+
+    /// Add or change deprecated status for [`OneOf`].
+    pub fn deprecated(mut self, deprecated: Option<Deprecated>) -> Self {
+        set_value!(self deprecated deprecated)
     }
 
     to_array_builder!();
@@ -900,6 +910,10 @@ builder! {
         /// Optional extensions `x-something`.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
+
+        /// Marks the [`AllOf`] deprecated.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deprecated: Option<Deprecated>,
     }
 }
 
@@ -943,6 +957,7 @@ impl Default for AllOf {
             examples: Default::default(),
             discriminator: Default::default(),
             extensions: Default::default(),
+            deprecated: Default::default(),
         }
     }
 }
@@ -999,6 +1014,11 @@ impl AllOfBuilder {
     /// Add openapi extensions (`x-something`) for [`AllOf`].
     pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
         set_value!(self extensions extensions)
+    }
+
+    /// Add or change deprecated status for [`AllOf`].
+    pub fn deprecated(mut self, deprecated: Option<Deprecated>) -> Self {
+        set_value!(self deprecated deprecated)
     }
 
     to_array_builder!();
@@ -1723,6 +1743,26 @@ builder! {
         /// when used with a standalone Reference type these values should be omitted.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
+
+        /// Marks the property deprecated alongside the `$ref`.
+        /// In OAS 3.1 sibling keywords next to `$ref` are allowed.
+        /// These can only be set within a Schema object for sibling properties;
+        /// when used with a standalone Reference type these values should be omitted.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deprecated: Option<Deprecated>,
+
+        /// Example of the property value alongside the `$ref`.
+        ///
+        /// **Deprecated since 3.0.x. Prefer [`Ref::examples`] instead**
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub example: Option<Value>,
+
+        /// Examples of the property value alongside the `$ref`.
+        /// In OAS 3.1 sibling keywords next to `$ref` are allowed.
+        /// These can only be set within a Schema object for sibling properties;
+        /// when used with a standalone Reference type these values should be omitted.
+        #[serde(skip_serializing_if = "Vec::is_empty", default)]
+        pub examples: Vec<Value>,
     }
 }
 
@@ -1801,6 +1841,23 @@ impl RefBuilder {
     /// Add openapi extensions (`x-something`) for [`Ref`].
     pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
         set_value!(self extensions extensions)
+    }
+    /// Add or change deprecated status for [`Ref`].
+    pub fn deprecated(mut self, deprecated: Option<Deprecated>) -> Self {
+        set_value!(self deprecated deprecated)
+    }
+
+    /// Add or change example of the property value alongside the `$ref`.
+    ///
+    /// **Deprecated since 3.0.x. Prefer [`RefBuilder::examples`] instead**
+    #[deprecated = "Since OpenAPI 3.1 prefer using `examples`"]
+    pub fn example(mut self, example: Option<Value>) -> Self {
+        set_value!(self example example)
+    }
+
+    /// Add or change examples of the property value alongside the `$ref`.
+    pub fn examples<I: IntoIterator<Item = V>, V: Into<Value>>(mut self, examples: I) -> Self {
+        set_value!(self examples examples.into_iter().map(Into::into).collect())
     }
 }
 
@@ -3271,6 +3328,29 @@ mod tests {
 
         let value = serde_json::to_value(&json_value).unwrap();
         assert_eq!(value.get("x-some-extension"), Some(&expected));
+    }
+
+    #[test]
+    fn ref_with_property_metadata() {
+        let json_value = RefBuilder::new()
+            .ref_location_from_schema_name("Foo")
+            .deprecated(Some(Deprecated::True))
+            .examples([json!("example")])
+            .build();
+
+        let value = serde_json::to_value(&json_value).unwrap();
+        assert_eq!(
+            value,
+            json!({
+                "$ref": "#/components/schemas/Foo",
+                "deprecated": true,
+                "examples": ["example"]
+            })
+        );
+
+        let deserialized: RefOr<Schema> = serde_json::from_value(value.clone()).unwrap();
+        assert!(matches!(deserialized, RefOr::Ref(_)));
+        assert_eq!(serde_json::to_value(&deserialized).unwrap(), value);
     }
 
     #[test]

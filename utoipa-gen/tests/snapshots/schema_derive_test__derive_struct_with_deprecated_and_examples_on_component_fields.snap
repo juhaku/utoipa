@@ -1,0 +1,69 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "properties": {
+    "inline_reference": {
+      "allOf": [
+        {
+          "enum": [
+            "Red",
+            "Green"
+          ],
+          "type": "string"
+        }
+      ],
+      "deprecated": true,
+      "examples": [
+        "Red"
+      ]
+    },
+    "option_inline_reference": {
+      "deprecated": true,
+      "examples": [
+        "Red"
+      ],
+      "oneOf": [
+        {
+          "enum": [
+            "Red",
+            "Green"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "option_reference": {
+      "deprecated": true,
+      "example": "Red",
+      "examples": [
+        "Red"
+      ],
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/Color"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reference": {
+      "$ref": "#/components/schemas/Color",
+      "deprecated": true,
+      "example": "Red",
+      "examples": [
+        "Red"
+      ]
+    }
+  },
+  "required": [
+    "reference",
+    "inline_reference"
+  ],
+  "type": "object"
+}

@@ -1230,6 +1230,20 @@ impl ComponentSchema {
                     let read_only = pop_feature!(features => Feature::ReadOnly(_));
                     let write_only = pop_feature!(features => Feature::WriteOnly(_));
                     let extensions = pop_feature!(features => Feature::Extensions(_));
+                    let example = pop_feature!(features => Feature::Example(_));
+                    let examples = pop_feature!(features => Feature::Examples(_));
+                    let has_property_features = !deprecated.is_empty()
+                        || example.is_some()
+                        || examples.is_some()
+                        || extensions.is_some();
+                    // Keywords describing the property itself, emitted on the outermost schema
+                    // built for the field (the `$ref`, `oneOf` or `allOf`).
+                    let property_features = quote_diagnostics! {
+                        #deprecated
+                        @example
+                        @examples
+                        @extensions
+                    }?;
 
                     if is_inline {
                         let schema_type = SchemaType {
@@ -1285,7 +1299,7 @@ impl ComponentSchema {
                                     #nullable_item
                                 @title
                                 @default
-                                @extensions
+                                #property_features
                                 #description_stream
                             }?
                         } else if default.is_some()
@@ -1305,16 +1319,16 @@ impl ComponentSchema {
                                             @write_only
                                             #description_stream
                                     )
-                                    @extensions
+                                    #property_features
                             }?
-                        } else if extensions.is_some() {
+                        } else if has_property_features {
                             // The inlined schema is an opaque `RefOr<Schema>`, so wrap it to
-                            // have a schema of the property's own to put the extensions on.
-                            quote_diagnostics_spanned! {type_path.span()=>
+                            // have a schema of the property's own to put the keywords on.
+                            quote! {
                                 utoipa::openapi::schema::AllOfBuilder::new()
                                     .item(#items_tokens)
-                                    @extensions
-                            }?
+                                    #property_features
+                            }
                         } else {
                             items_tokens
                         };
@@ -1385,7 +1399,7 @@ impl ComponentSchema {
                                     @default
                                     @read_only
                                     @write_only
-                                    @extensions
+                                    #property_features
                             }?)
                         } else {
                             composed_or_ref(quote_diagnostics_spanned! {type_path.span()=>
@@ -1396,7 +1410,7 @@ impl ComponentSchema {
                                     @default
                                     @read_only
                                     @write_only
-                                    @extensions
+                                    #property_features
                             }?)
                         };
 

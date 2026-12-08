@@ -7,6 +7,7 @@ to look into changes introduced to **`utoipa-gen`**.
 
 ### Added
 
+* Add `deprecated`, `example` and `examples` to `Ref`, and `deprecated` to `OneOf` and `AllOf` (https://github.com/juhaku/utoipa/pull/1667)
 * Add `extensions` to `Ref` (https://github.com/juhaku/utoipa/pull/1666)
 * Add `read_only` and `write_only` to `Array` (https://github.com/juhaku/utoipa/pull/1667)
 

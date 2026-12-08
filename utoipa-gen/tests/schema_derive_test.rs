@@ -2661,6 +2661,31 @@ fn derive_struct_field_with_example() {
 }
 
 #[test]
+fn derive_struct_with_deprecated_and_examples_on_component_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    let value = api_doc! {
+        struct Probe {
+            #[schema(deprecated, example = json!("Red"), examples(json!("Red")))]
+            reference: Color,
+            #[schema(deprecated, example = json!("Red"), examples(json!("Red")))]
+            option_reference: Option<Color>,
+            #[schema(inline, deprecated, examples(json!("Red")))]
+            inline_reference: Color,
+            #[schema(inline, deprecated, examples(json!("Red")))]
+            option_inline_reference: Option<Color>,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_unnamed_structs_with_examples() {
     let doc = api_doc! {
         #[derive(serde::Serialize, serde::Deserialize)]
@@ -2673,7 +2698,7 @@ fn derive_unnamed_structs_with_examples() {
     #[derive(ToSchema, serde::Serialize, serde::Deserialize)]
     struct Username(String);
 
-    // Refs cannot have examples
+    // Examples sit next to the `$ref`
     let doc = api_doc! {
         #[derive(serde::Serialize, serde::Deserialize)]
         #[schema(examples(json!("kim"), json!("jim")))]
