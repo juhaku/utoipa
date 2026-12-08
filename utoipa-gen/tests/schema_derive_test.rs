@@ -214,6 +214,43 @@ fn derive_struct_with_extensions_success() {
 }
 
 #[test]
+fn derive_struct_with_extensions_on_non_scalar_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    let value = api_doc! {
+        struct Probe {
+            #[schema(extensions(("x-marker" = json!(true))))]
+            vec: Vec<String>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            option_vec: Option<Vec<String>>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            vec_reference: Vec<Color>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            reference: Color,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            option_reference: Option<Color>,
+            #[schema(inline, extensions(("x-marker" = json!(true))))]
+            inline_reference: Color,
+            #[schema(inline, default = json!("Red"), extensions(("x-marker" = json!(true))))]
+            inline_reference_with_default: Color,
+            #[schema(inline, extensions(("x-marker" = json!(true))))]
+            option_inline_reference: Option<Color>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            map: HashMap<String, String>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            value: serde_json::Value,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_struct_with_defaults_success() {
     let book = api_doc! {
         struct Book {
