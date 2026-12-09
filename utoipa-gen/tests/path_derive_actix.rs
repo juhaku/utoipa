@@ -1019,6 +1019,33 @@ test_derive_path_operations! {
 }
 
 #[test]
+fn derive_path_query_attribute_without_actix_route_attribute() {
+    #[utoipa::path(
+        query,
+        path = "/search",
+        responses(
+            (status = 200, description = "success response")
+        )
+    )]
+    #[allow(unused)]
+    async fn search() {}
+
+    use utoipa::Path;
+    assert_eq!(
+        vec![utoipa::openapi::path::HttpMethod::Query],
+        __path_search::methods()
+    );
+
+    #[derive(OpenApi, Default)]
+    #[openapi(paths(search))]
+    struct ApiDoc;
+
+    let doc = serde_json::to_value(ApiDoc::openapi()).unwrap();
+    assert!(doc.pointer("/paths/~1search/query").is_some(), "{doc}");
+    assert!(doc.pointer("/paths/~1search/get").is_none(), "{doc}");
+}
+
+#[test]
 fn derive_path_with_multiple_methods_skip_connect() {
     #[utoipa::path(
         responses(

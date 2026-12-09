@@ -266,6 +266,6 @@ impl PathResolver for PathOperations {
 
 #[inline]
 fn is_valid_actix_route_attribute(ident: Option<&Ident>) -> bool {
-    matches!(ident, Some(operation) if ["get", "post", "put", "delete", "head", "connect", "options", "trace", "patch", "route"]
+    matches!(ident, Some(operation) if ["get", "post", "put", "delete", "head", "connect", "options", "trace", "patch", "route", "query"]
         .iter().any(|expected_operation| operation == expected_operation))
 }
