@@ -13,6 +13,7 @@
 
 ### Fixed
 
+* Place metadata (`description`, `title`, `default`, `read_only`, `write_only`) on `AllOf` itself instead of an extra `{"type": "object"}` item for `#[schema(inline)]` fields (https://github.com/juhaku/utoipa/issues/1670, https://github.com/juhaku/utoipa/issues/1507)
 * Mark `Option` fields with `deserialize_with` or `with` and no `default` as required (https://github.com/juhaku/utoipa/pull/1627)
 * Drop the `uuid` version upper bound so downstream users can pick newer `uuid` releases (https://github.com/juhaku/utoipa/issues/1655)
 * Deny additional properties on struct variants of `deny_unknown_fields` enums (https://github.com/juhaku/utoipa/pull/1631)

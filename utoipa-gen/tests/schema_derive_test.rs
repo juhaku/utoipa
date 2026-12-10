@@ -3762,3 +3762,173 @@ fn derive_struct_with_field_rename_expr() {
 
     assert_json_snapshot!(schema);
 }
+
+#[test]
+fn derive_inline_field_metadata_on_non_object_and_deny_unknown_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    struct CustomString(String);
+
+    #[derive(ToSchema)]
+    #[serde(deny_unknown_fields)]
+    #[allow(unused)]
+    struct StrictInner {
+        name: String,
+    }
+
+    let schema = api_doc! {
+        struct Paint {
+            /// The color.
+            #[schema(inline)]
+            color: Color,
+
+            #[schema(inline, default = "abc", read_only)]
+            label: CustomString,
+
+            #[schema(inline, write_only)]
+            secret_label: CustomString,
+
+            /// Strict inner object.
+            #[schema(inline)]
+            strict: StrictInner,
+        }
+    };
+
+    assert_eq!(
+        schema["properties"]["color"],
+        serde_json::json!({
+            "allOf": [
+                {
+                    "type": "string",
+                    "enum": ["Red", "Green"]
+                }
+            ],
+            "description": "The color."
+        })
+    );
+    assert_eq!(
+        schema["properties"]["label"],
+        serde_json::json!({
+            "allOf": [
+                {
+                    "type": "string"
+                }
+            ],
+            "default": "abc",
+            "readOnly": true
+        })
+    );
+    assert_eq!(
+        schema["properties"]["secret_label"],
+        serde_json::json!({
+            "allOf": [
+                {
+                    "type": "string"
+                }
+            ],
+            "writeOnly": true
+        })
+    );
+    assert_eq!(
+        schema["properties"]["strict"],
+        serde_json::json!({
+            "allOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string"
+                        }
+                    },
+                    "required": ["name"],
+                    "additionalProperties": false
+                }
+            ],
+            "description": "Strict inner object."
+        })
+    );
+
+    let titled_newtype = api_doc! {
+        #[schema(title = "ColorTitle")]
+        struct ColorWrapper(#[schema(inline)] Color);
+    };
+    assert_eq!(
+        titled_newtype,
+        serde_json::json!({
+            "allOf": [
+                {
+                    "type": "string",
+                    "enum": ["Red", "Green"]
+                }
+            ],
+            "title": "ColorTitle"
+        })
+    );
+
+    // Control: bare #[schema(inline)] without metadata stays unwrapped, and
+    // nullable Option<Color> keeps oneOf with description on the oneOf itself.
+    let controls = api_doc! {
+        struct Controls {
+            #[schema(inline)]
+            bare: Color,
+
+            /// Optional color.
+            #[schema(inline)]
+            optional_color: Option<Color>,
+        }
+    };
+    assert_eq!(
+        controls["properties"]["bare"],
+        serde_json::json!({
+            "type": "string",
+            "enum": ["Red", "Green"]
+        })
+    );
+    assert_eq!(
+        controls["properties"]["optional_color"],
+        serde_json::json!({
+            "oneOf": [
+                {
+                    "type": "string",
+                    "enum": ["Red", "Green"]
+                },
+                {
+                    "type": "null"
+                }
+            ],
+            "description": "Optional color."
+        })
+    );
+
+    // Generic inlined field with doc comment also puts description on allOf without type: object.
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    struct GenericInner<T>(T);
+
+    let generic_inline = api_doc! {
+        struct GenericHolder {
+            /// Generic color.
+            #[schema(inline)]
+            value: GenericInner<Color>,
+        }
+    };
+    assert_eq!(
+        generic_inline["properties"]["value"],
+        serde_json::json!({
+            "allOf": [
+                {
+                    "type": "string",
+                    "enum": ["Red", "Green"]
+                }
+            ],
+            "description": "Generic color."
+        })
+    );
+}

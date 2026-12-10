@@ -27,12 +27,9 @@ expression: "&value"
             "name"
           ],
           "type": "object"
-        },
-        {
-          "description": "This is description",
-          "type": "object"
         }
-      ]
+      ],
+      "description": "This is description"
     }
   },
   "required": [

@@ -1279,14 +1279,11 @@ impl ComponentSchema {
                             quote_diagnostics_spanned! {type_path.span()=>
                                 utoipa::openapi::schema::AllOfBuilder::new()
                                     .item(#items_tokens)
-                                    .item(
-                                        utoipa::openapi::schema::ObjectBuilder::new()
-                                            @title
-                                            @default
-                                            @read_only
-                                            @write_only
-                                            #description_stream
-                                    )
+                                @title
+                                @default
+                                @read_only
+                                @write_only
+                                #description_stream
                             }?
                         } else {
                             items_tokens
