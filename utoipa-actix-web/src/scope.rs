@@ -4,6 +4,7 @@
 
 use core::fmt;
 use std::cell::{Cell, RefCell};
+use std::future::Future;
 
 use actix_service::{IntoServiceFactory, ServiceFactory, Transform};
 use actix_web::body::MessageBody;
@@ -121,6 +122,28 @@ where
         B: MessageBody,
     {
         let scope = self.0.wrap(middleware);
+        Scope(scope, self.1, self.2)
+    }
+
+    /// Passthrough implementation for [`actix_web::Scope::wrap_fn`].
+    pub fn wrap_fn<F, R, B>(
+        self,
+        mw: F,
+    ) -> Scope<
+        impl ServiceFactory<
+            ServiceRequest,
+            Config = (),
+            Response = ServiceResponse<B>,
+            Error = Error,
+            InitError = (),
+        >,
+    >
+    where
+        F: Fn(ServiceRequest, &T::Service) -> R + Clone + 'static,
+        R: Future<Output = Result<ServiceResponse<B>, Error>>,
+        B: MessageBody,
+    {
+        let scope = self.0.wrap_fn(mw);
         Scope(scope, self.1, self.2)
     }
 
