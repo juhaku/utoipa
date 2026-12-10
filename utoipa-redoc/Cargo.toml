@@ -25,7 +25,7 @@ serde_json = { version = "1.0" }
 utoipa = { version = "6.0.0", path = "../utoipa", default-features = false, features = [
     "macros",
 ] }
-actix-web = { version = "4", optional = true }
+actix-web = { version = "4", optional = true, default-features = false }
 rocket = { version = "0.5", features = ["json"], optional = true }
 time = { workspace = true, optional = true }
 axum = { version = "0.8.4", default-features = false, optional = true }
