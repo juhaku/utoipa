@@ -1,5 +1,11 @@
 # Changelog - utoipa-redoc
 
+## Unreleased
+
+### Changed
+
+* Disable default features on the optional `actix-web` dependency so applications can choose which Actix Web features to enable (https://github.com/juhaku/utoipa/pull/1669)
+
 ## 7.0.0 - Sep 23 2025
 
 * Update utoipa to version 6.0.0
