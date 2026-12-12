@@ -1,0 +1,28 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "properties": {
+    "object": {
+      "examples": [
+        {}
+      ],
+      "readOnly": true,
+      "type": "object",
+      "x-marker": true
+    },
+    "value": {
+      "default": 1,
+      "examples": [
+        1
+      ],
+      "readOnly": true
+    }
+  },
+  "required": [
+    "value",
+    "object"
+  ],
+  "type": "object"
+}

@@ -61,6 +61,20 @@ fn derive_map_ref() {
 }
 
 #[test]
+fn derive_struct_with_examples_on_list_and_map_fields() {
+    let value = api_doc! {
+        struct Probe {
+            #[schema(examples(json!(["a", "b"])))]
+            vec: Vec<String>,
+            #[schema(examples(json!({"a": "b"})))]
+            map: HashMap<String, String>,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_map_free_form_property() {
     let map = api_doc! {
         struct Map {
@@ -211,6 +225,70 @@ fn derive_struct_with_extensions_success() {
         "properties.name.x-extension-2.type" = r#""extension2""#, "Book extension 2"
         "properties.name.x-extension-2.value" = r#"2"#, "Book extension 2 value"
     }
+}
+
+#[test]
+fn derive_struct_with_extensions_on_non_scalar_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    let value = api_doc! {
+        struct Probe {
+            #[schema(extensions(("x-marker" = json!(true))))]
+            vec: Vec<String>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            option_vec: Option<Vec<String>>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            vec_reference: Vec<Color>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            reference: Color,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            option_reference: Option<Color>,
+            #[schema(inline, extensions(("x-marker" = json!(true))))]
+            inline_reference: Color,
+            #[schema(inline, default = json!("Red"), extensions(("x-marker" = json!(true))))]
+            inline_reference_with_default: Color,
+            #[schema(inline, extensions(("x-marker" = json!(true))))]
+            option_inline_reference: Option<Color>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            map: HashMap<String, String>,
+            #[schema(extensions(("x-marker" = json!(true))))]
+            value: serde_json::Value,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_struct_with_read_only_and_write_only_on_non_scalar_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    let value = api_doc! {
+        struct Probe {
+            #[schema(read_only)]
+            vec: Vec<String>,
+            #[schema(write_only)]
+            map: HashMap<String, String>,
+            #[schema(read_only)]
+            vec_reference: Vec<Color>,
+            #[schema(read_only)]
+            tuple: (String, i32),
+            #[schema(inline, write_only)]
+            option_inline_reference: Option<Color>,
+        }
+    };
+
+    assert_json_snapshot!(value);
 }
 
 #[test]
@@ -2597,6 +2675,31 @@ fn derive_struct_field_with_example() {
 }
 
 #[test]
+fn derive_struct_with_deprecated_and_examples_on_component_fields() {
+    #[derive(ToSchema)]
+    #[allow(unused)]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    let value = api_doc! {
+        struct Probe {
+            #[schema(deprecated, example = json!("Red"), examples(json!("Red")))]
+            reference: Color,
+            #[schema(deprecated, example = json!("Red"), examples(json!("Red")))]
+            option_reference: Option<Color>,
+            #[schema(inline, deprecated, examples(json!("Red")))]
+            inline_reference: Color,
+            #[schema(inline, deprecated, examples(json!("Red")))]
+            option_inline_reference: Option<Color>,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_unnamed_structs_with_examples() {
     let doc = api_doc! {
         #[derive(serde::Serialize, serde::Deserialize)]
@@ -2609,7 +2712,7 @@ fn derive_unnamed_structs_with_examples() {
     #[derive(ToSchema, serde::Serialize, serde::Deserialize)]
     struct Username(String);
 
-    // Refs cannot have examples
+    // Examples sit next to the `$ref`
     let doc = api_doc! {
         #[derive(serde::Serialize, serde::Deserialize)]
         #[schema(examples(json!("kim"), json!("jim")))]
@@ -2617,6 +2720,20 @@ fn derive_unnamed_structs_with_examples() {
     };
 
     assert_json_snapshot!(doc);
+}
+
+#[test]
+fn derive_struct_with_field_attributes_on_value_and_object_fields() {
+    let value = api_doc! {
+        struct Probe {
+            #[schema(examples(json!(1)), default = json!(1), read_only)]
+            value: serde_json::Value,
+            #[schema(value_type = Object, examples(json!({})), read_only, extensions(("x-marker" = json!(true))))]
+            object: serde_json::Value,
+        }
+    };
+
+    assert_json_snapshot!(value);
 }
 
 #[test]

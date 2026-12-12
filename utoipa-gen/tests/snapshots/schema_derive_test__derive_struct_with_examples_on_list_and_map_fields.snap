@@ -1,0 +1,39 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "properties": {
+    "map": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "examples": [
+        {
+          "a": "b"
+        }
+      ],
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "vec": {
+      "examples": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "vec",
+    "map"
+  ],
+  "type": "object"
+}
