@@ -5,6 +5,10 @@ to look into changes introduced to **`utoipa-gen`**.
 
 ### Unreleased
 
+### Added
+
+* Add `extensions` to `Ref` (https://github.com/juhaku/utoipa/pull/1666)
+
 ### Fixed
 
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)

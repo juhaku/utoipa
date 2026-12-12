@@ -1716,6 +1716,13 @@ builder! {
         /// A title which by default should override that of the referenced component..
         #[serde(skip_serializing_if = "Option::is_none")]
         pub title: Option<String>,
+
+        /// Optional extensions `x-something` alongside the `$ref`.
+        /// In OAS 3.1 sibling keywords next to `$ref` are allowed.
+        /// These can only be set within a Schema object for sibling properties;
+        /// when used with a standalone Reference type these values should be omitted.
+        #[serde(skip_serializing_if = "Option::is_none", flatten)]
+        pub extensions: Option<Extensions>,
     }
 }
 
@@ -1789,6 +1796,11 @@ impl RefBuilder {
     /// Add or change the title for the object which by default should override that of the referenced component.
     pub fn title<I: Into<String>>(mut self, title: Option<I>) -> Self {
         set_value!(self title title.map(|title| title.into()))
+    }
+
+    /// Add openapi extensions (`x-something`) for [`Ref`].
+    pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
+        set_value!(self extensions extensions)
     }
 }
 
@@ -3228,6 +3240,24 @@ mod tests {
 
         let value = serde_json::to_value(&json_value).unwrap();
         assert_eq!(value.get("x-some-extension"), Some(&expected));
+    }
+
+    #[test]
+    fn ref_with_extensions() {
+        let expected = json!("value");
+        let extensions = extensions::ExtensionsBuilder::new()
+            .add("x-some-extension", expected.clone())
+            .build();
+        let json_value = RefBuilder::new()
+            .ref_location_from_schema_name("Foo")
+            .extensions(Some(extensions))
+            .build();
+
+        let value = serde_json::to_value(&json_value).unwrap();
+        assert_eq!(value.get("x-some-extension"), Some(&expected));
+
+        let deserialized: RefOr<Schema> = serde_json::from_value(value).unwrap();
+        assert_eq!(deserialized, RefOr::Ref(json_value));
     }
 
     #[test]

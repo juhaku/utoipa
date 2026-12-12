@@ -1,0 +1,113 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "properties": {
+    "inline_reference": {
+      "allOf": [
+        {
+          "enum": [
+            "Red",
+            "Green"
+          ],
+          "type": "string"
+        }
+      ],
+      "x-marker": true
+    },
+    "inline_reference_with_default": {
+      "allOf": [
+        {
+          "enum": [
+            "Red",
+            "Green"
+          ],
+          "type": "string"
+        },
+        {
+          "default": "Red",
+          "type": "object"
+        }
+      ],
+      "x-marker": true
+    },
+    "map": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object",
+      "x-marker": true
+    },
+    "option_inline_reference": {
+      "oneOf": [
+        {
+          "enum": [
+            "Red",
+            "Green"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-marker": true
+    },
+    "option_reference": {
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/Color"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-marker": true
+    },
+    "option_vec": {
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-marker": true
+    },
+    "reference": {
+      "$ref": "#/components/schemas/Color",
+      "x-marker": true
+    },
+    "value": {
+      "x-marker": true
+    },
+    "vec": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array",
+      "x-marker": true
+    },
+    "vec_reference": {
+      "items": {
+        "$ref": "#/components/schemas/Color"
+      },
+      "type": "array",
+      "x-marker": true
+    }
+  },
+  "required": [
+    "vec",
+    "vec_reference",
+    "reference",
+    "inline_reference",
+    "inline_reference_with_default",
+    "map",
+    "value"
+  ],
+  "type": "object"
+}
