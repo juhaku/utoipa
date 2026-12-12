@@ -110,7 +110,7 @@ impl<'p> PathAttr<'p> {
 
 impl Parse for PathAttr<'_> {
     fn parse(input: syn::parse::ParseStream) -> syn::Result<Self> {
-        const EXPECTED_ATTRIBUTE_MESSAGE: &str = "unexpected identifier, expected any of: method, get, post, put, delete, options, head, patch, trace, operation_id, path, request_body, responses, params, tag, security, context_path, description, summary";
+        const EXPECTED_ATTRIBUTE_MESSAGE: &str = "unexpected identifier, expected any of: method, get, post, put, delete, options, head, patch, trace, query, operation_id, path, request_body, responses, params, tag, security, context_path, description, summary";
         let mut path_attr = PathAttr::default();
 
         while !input.is_empty() {
@@ -227,6 +227,7 @@ pub enum HttpMethod {
     Head,
     Patch,
     Trace,
+    Query,
 }
 
 impl Parse for HttpMethod {
@@ -243,7 +244,7 @@ impl Parse for HttpMethod {
 }
 
 impl HttpMethod {
-    const ERROR_MESSAGE: &'static str = "unexpected http method, expected one of: get, post, put, delete, options, head, patch, trace";
+    const ERROR_MESSAGE: &'static str = "unexpected http method, expected one of: get, post, put, delete, options, head, patch, trace, query";
     /// Create path operation from ident
     ///
     /// Ident must have value of http request type as lower case string such as `get`.
@@ -276,6 +277,7 @@ impl FromStr for HttpMethod {
             "head" => Ok(Self::Head),
             "patch" => Ok(Self::Patch),
             "trace" => Ok(Self::Trace),
+            "query" => Ok(Self::Query),
             _ => Err(Error::other(HttpMethod::ERROR_MESSAGE)),
         }
     }
@@ -292,6 +294,7 @@ impl ToTokens for HttpMethod {
             Self::Head => quote! { utoipa::openapi::HttpMethod::Head },
             Self::Patch => quote! { utoipa::openapi::HttpMethod::Patch },
             Self::Trace => quote! { utoipa::openapi::HttpMethod::Trace },
+            Self::Query => quote! { utoipa::openapi::HttpMethod::Query },
         };
 
         tokens.extend(path_item_type);

@@ -70,6 +70,11 @@ impl PathItemExt for HttpMethod {
             HttpMethod::Trace => MethodFilter::TRACE,
             HttpMethod::Delete => MethodFilter::DELETE,
             HttpMethod::Options => MethodFilter::OPTIONS,
+            // `axum` has no `MethodFilter` for the OpenAPI 3.2 `QUERY` method, so a path item
+            // carrying one cannot be registered on an axum router.
+            HttpMethod::Query => {
+                panic!("`axum` does not support `MethodFilter` for the `QUERY` http method")
+            }
         }
     }
 }
