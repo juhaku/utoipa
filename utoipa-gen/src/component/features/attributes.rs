@@ -10,8 +10,10 @@ use syn::{Error, LitStr, Token, TypePath, WherePredicate};
 use crate::component::serde::RenameRule;
 use crate::component::{schema, GenericType, TypeTree};
 use crate::parse_utils::LitStrOrExpr;
+use crate::path::media_type::{DefaultSchema, MediaTypeAttr, Schema as MediaTypeSchema};
 use crate::path::parameter::{self, ParameterStyle};
 use crate::schema_type::KnownFormat;
+use crate::token_stream::ToTokensDiagnostics;
 use crate::{parse_utils, AnyValue, Array, Diagnostics};
 
 use super::{impl_feature, Feature, Parse};
@@ -835,6 +837,122 @@ impl ToTokens for ContentMediaType {
 impl From<ContentMediaType> for Feature {
     fn from(value: ContentMediaType) -> Self {
         Self::ContentMediaType(value)
+    }
+}
+
+impl_feature! {
+    #[derive(Clone)]
+    #[cfg_attr(feature = "debug", derive(Debug))]
+    pub struct ContentType(LitStrOrExpr, Ident);
+}
+
+impl ContentType {
+    pub fn span(&self) -> proc_macro2::Span {
+        self.1.span()
+    }
+}
+
+impl Parse for ContentType {
+    fn parse(input: ParseStream, attribute: Ident) -> syn::Result<Self>
+    where
+        Self: std::marker::Sized,
+    {
+        parse_utils::parse_next(input, || input.parse::<LitStrOrExpr>())
+            .map(|content_type| Self(content_type, attribute))
+            .map_err(|error| {
+                Error::new(
+                    error.span(),
+                    format!(
+                        r#"invalid content_type, must be literal string or expression, e.g. "application/json", {error} "#
+                    ),
+                )
+            })
+    }
+}
+
+impl ToTokens for ContentType {
+    fn to_tokens(&self, tokens: &mut TokenStream) {
+        self.0.to_tokens(tokens);
+    }
+}
+
+impl From<ContentType> for Feature {
+    fn from(value: ContentType) -> Self {
+        Self::ContentType(value)
+    }
+}
+
+impl_feature! {
+    #[derive(Clone)]
+    #[cfg_attr(feature = "debug", derive(Debug))]
+    pub struct Content(Vec<MediaTypeAttr<'static>>, Ident);
+}
+
+impl Content {
+    pub fn span(&self) -> proc_macro2::Span {
+        self.1.span()
+    }
+}
+
+impl Parse for Content {
+    fn parse(input: ParseStream, attribute: Ident) -> syn::Result<Self>
+    where
+        Self: std::marker::Sized,
+    {
+        fn group_parser<'a>(input: ParseStream) -> syn::Result<MediaTypeAttr<'a>> {
+            let buf;
+            syn::parenthesized!(buf in input);
+            buf.parse::<MediaTypeAttr>()
+        }
+
+        let content =
+            parse_utils::parse_comma_separated_within_parenthesis_with(input, group_parser)?
+                .into_iter()
+                .collect::<Vec<_>>();
+
+        if content.is_empty() {
+            return Err(Error::new(
+                attribute.span(),
+                "content(...) must contain at least one media type",
+            ));
+        }
+
+        Ok(Self(content, attribute))
+    }
+}
+
+impl ToTokensDiagnostics for Content {
+    fn to_tokens(&self, tokens: &mut TokenStream) -> Result<(), Diagnostics> {
+        for media_type in self.0.iter().filter(|media_type| {
+            !(matches!(
+                media_type.schema,
+                MediaTypeSchema::Default(DefaultSchema::None)
+            ) && matches!(
+                media_type.item_schema,
+                MediaTypeSchema::Default(DefaultSchema::None)
+            ) && media_type.content_type.is_none())
+        }) {
+            let default_content_type = media_type.schema.get_default_content_type()?;
+
+            let content_type_tokens = media_type
+                .content_type
+                .as_ref()
+                .map(|content_type| content_type.to_token_stream())
+                .unwrap_or_else(|| default_content_type.to_token_stream());
+            let content_tokens = media_type.try_to_token_stream()?;
+
+            tokens.extend(quote! {
+                .content(#content_type_tokens, #content_tokens)
+            });
+        }
+
+        Ok(())
+    }
+}
+
+impl From<Content> for Feature {
+    fn from(value: Content) -> Self {
+        Self::Content(value)
     }
 }
 

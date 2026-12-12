@@ -302,6 +302,8 @@ impl Parse for FieldFeatures {
             Explode,
             SchemaWith,
             component::features::attributes::Required,
+            component::features::attributes::ContentType,
+            component::features::attributes::Content,
             // param schema features
             Inline,
             Format,
@@ -408,9 +410,47 @@ impl Param {
             tokens.extend(quote! { .deprecated(Some(#deprecated)) });
         }
 
+        let content = pop_feature!(param_features => Feature::Content(_) as Option<features::attributes::Content>);
+        let content_type = pop_feature!(param_features => Feature::ContentType(_) as Option<features::attributes::ContentType>);
         let schema_with = pop_feature!(param_features => Feature::SchemaWith(_));
+
+        if let Some(ref content) = content {
+            if let Some(ref content_type) = content_type {
+                return Err(Diagnostics::with_span(
+                    content_type.span(),
+                    "cannot set `content_type` when content(...) is defined in group form",
+                ));
+            }
+            if schema_with.is_some() {
+                return Err(Diagnostics::with_span(
+                    content.span(),
+                    "cannot set `schema_with` when content(...) is defined in group form",
+                ));
+            }
+        }
+
+        let content_example = content_type.as_ref().and_then(|_| {
+            pop_feature!(param_features => Feature::Example(_) as Option<features::attributes::Example>)
+        });
+        let schema_or_content = |schema: TokenStream| match &content_type {
+            Some(content_type) => {
+                let example = content_example
+                    .as_ref()
+                    .map(|example| quote! { .example(Some(#example)) });
+                quote! {
+                    .content(#content_type, utoipa::openapi::content::ContentBuilder::new()
+                        .schema(Some(#schema))
+                        #example
+                        .build())
+                }
+            }
+            None => quote! { .schema(Some(#schema)) },
+        };
+
         if let Some(schema_with) = schema_with {
-            tokens.extend(quote_diagnostics! { .schema(Some(@schema_with)).build() }?);
+            let schema_with = quote_diagnostics! { @schema_with }?;
+            let schema_or_content = schema_or_content(schema_with);
+            tokens.extend(quote! { #schema_or_content.build() });
         } else {
             let description =
                 CommentAttributes::from_attributes(&field.attrs).as_formatted_string();
@@ -443,21 +483,26 @@ impl Param {
             });
             tokens.extend(param_features.to_token_stream()?);
 
-            let is_query = matches!(container_attributes.parameter_in, Some(Feature::ParameterIn(p)) if p.is_query());
-            let option_is_nullable = !is_query;
+            if let Some(content) = content {
+                content.to_tokens(&mut tokens)?;
+                tokens.extend(quote! { .build() });
+            } else {
+                let is_query = matches!(container_attributes.parameter_in, Some(Feature::ParameterIn(p)) if p.is_query());
+                let option_is_nullable = !is_query;
 
-            let schema = ComponentSchema::for_params(
-                component::ComponentSchemaProps {
-                    type_tree: component,
-                    features: schema_features,
-                    description: None,
-                    container: &Container { generics },
-                },
-                option_is_nullable,
-            )?;
-            let schema_tokens = schema.to_token_stream();
+                let schema = ComponentSchema::for_params(
+                    component::ComponentSchemaProps {
+                        type_tree: component,
+                        features: schema_features,
+                        description: None,
+                        container: &Container { generics },
+                    },
+                    option_is_nullable,
+                )?;
+                let schema_or_content = schema_or_content(schema.to_token_stream());
 
-            tokens.extend(quote! { .schema(Some(#schema_tokens)).build() });
+                tokens.extend(quote! { #schema_or_content.build() });
+            }
         }
 
         let tokens = match ignore {
