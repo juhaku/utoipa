@@ -574,6 +574,7 @@ impl MixedEnumContent {
                 (
                     EnumSchema::<ObjectSchema>::adjacently_tagged(schema_tokens, content)
                         .tag(tag, PlainSchema::for_name(name.as_ref()))
+                        .deny_unknown_fields(serde_container.deny_unknown_fields)
                         .features(enum_features)
                         .to_token_stream(),
                     schema.fields_references,
@@ -673,6 +674,7 @@ impl MixedEnumContent {
                 (
                     EnumSchema::<ObjectSchema>::adjacently_tagged(schema_tokens, content)
                         .tag(tag, PlainSchema::for_name(name.as_ref()))
+                        .deny_unknown_fields(serde_container.deny_unknown_fields)
                         .features(enum_features)
                         .to_token_stream(),
                     schema.schema_references,
@@ -719,6 +721,7 @@ impl MixedEnumContent {
             SerdeEnumRepr::AdjacentlyTagged { tag, .. } => {
                 EnumSchema::<PlainSchema>::new(name.as_ref())
                     .tagged(tag)
+                    .deny_unknown_fields(serde_container.deny_unknown_fields)
                     .features(variant_features)
                     .to_token_stream()
             }
@@ -775,8 +778,17 @@ impl<T> EnumSchema<T> {
         }
     }
 
-    fn features(mut self, features: Vec<Feature>) -> Self {
-        self.features = features;
+    fn features(mut self, mut features: Vec<Feature>) -> Self {
+        self.features.append(&mut features);
+
+        self
+    }
+
+    fn deny_unknown_fields(mut self, deny: bool) -> Self {
+        if deny {
+            self.features
+                .push(Feature::AdditionalProperties(false.into()));
+        }
 
         self
     }
