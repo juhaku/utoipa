@@ -1,0 +1,31 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "properties": {
+    "from_const": {
+      "description": "This is description from const",
+      "type": "string"
+    },
+    "not_overridden": {
+      "description": "Normal description",
+      "type": "string"
+    },
+    "overridden": {
+      "description": "This is overridden description",
+      "type": "string"
+    },
+    "user": {
+      "$ref": "#/components/schemas/User",
+      "description": "This is description from include_str!\n"
+    }
+  },
+  "required": [
+    "overridden",
+    "from_const",
+    "user",
+    "not_overridden"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,64 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "oneOf": [
+    {
+      "description": "This is overridden unit description",
+      "enum": [
+        "Unit"
+      ],
+      "type": "string"
+    },
+    {
+      "description": "This is overridden named description",
+      "properties": {
+        "Named": {
+          "description": "This is overridden named description",
+          "properties": {
+            "id": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "Named"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "This is overridden unnamed description",
+      "properties": {
+        "Unnamed": {
+          "description": "This is overridden unnamed description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "Unnamed"
+      ],
+      "type": "object"
+    },
+    {
+      "description": "Normal description",
+      "properties": {
+        "NotOverridden": {
+          "description": "Normal description",
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "NotOverridden"
+      ],
+      "type": "object"
+    }
+  ]
+}
