@@ -139,6 +139,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///  `Owner` -> `Pet`. _`no_recursion`_ attribute must be used within `Owner` type not to allow
 ///  recurring into `Pet`. Failing to do so will cause infinite loop and runtime **panic**. On
 ///  struct level the _`no_recursion`_ rule will be applied to all of its fields.
+/// * `inline` Marks this schema with [`ToSchema::INLINE`][to_schema] = `true` so it is always
+///   inlined wherever referenced instead of emitting a `$ref` to `#/components/schemas/...`.
+///   **warning:** Don't use this for recursive data types!
 ///
 /// ## Named Fields Optional Configuration Options for `#[schema(...)]`
 ///
@@ -270,6 +273,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///* `no_recursion` Is used to break from recursion in case of looping schema tree e.g. `Pet` ->
 ///  `Owner` -> `Pet`. _`no_recursion`_ attribute must be used within `Owner` type not to allow
 ///  recurring into `Pet`. Failing to do so will cause infinite loop and runtime **panic**.
+/// * `inline` Marks this schema with [`ToSchema::INLINE`][to_schema] = `true` so it is always
+///   inlined wherever referenced instead of emitting a `$ref` to `#/components/schemas/...`.
+///   **warning:** Don't use this for recursive data types!
 ///
 /// # Enum Optional Configuration Options for `#[schema(...)]`
 ///
@@ -299,6 +305,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 /// * `deprecated` Can be used to mark the enum as deprecated in the generated OpenAPI spec but
 ///   not in the code. If you'd like to mark the enum as deprecated in the code as well use
 ///   Rust's own `#[deprecated]` attribute instead.
+/// * `inline` Marks this schema with [`ToSchema::INLINE`][to_schema] = `true` so it is always
+///   inlined wherever referenced instead of emitting a `$ref` to `#/components/schemas/...`.
+///   **warning:** Don't use this for recursive data types!
 ///
 /// ### Plain Enum Variant Optional Configuration Options for `#[schema(...)]`
 ///
@@ -332,6 +341,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 /// * `deprecated` Can be used to mark the enum as deprecated in the generated OpenAPI spec but
 ///   not in the code. If you'd like to mark the enum as deprecated in the code as well use
 ///   Rust's own `#[deprecated]` attribute instead.
+/// * `inline` Marks this schema with [`ToSchema::INLINE`][to_schema] = `true` so it is always
+///   inlined wherever referenced instead of emitting a `$ref` to `#/components/schemas/...`.
+///   **warning:** Don't use this for recursive data types!
 /// * `discriminator = ...` or `discriminator(...)` Can be used to define OpenAPI discriminator
 ///   field for enums with single unnamed _`ToSchema`_ reference field. See the [discriminator
 ///   syntax][derive@ToSchema#schemadiscriminator-syntax].
@@ -387,6 +399,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 /// * `deprecated` Can be used to mark the enum as deprecated in the generated OpenAPI spec but
 ///   not in the code. If you'd like to mark the enum as deprecated in the code as well use
 ///   Rust's own `#[deprecated]` attribute instead.
+/// * `inline` Marks this schema with [`ToSchema::INLINE`][to_schema] = `true` so it is always
+///   inlined wherever referenced instead of emitting a `$ref` to `#/components/schemas/...`.
+///   **warning:** Don't use this for recursive data types!
 /// * `max_properties = ...` Can be used to define maximum number of properties this struct can
 ///   contain. Value must be a number.
 /// * `min_properties = ...` Can be used to define minimum number of properties this struct can
