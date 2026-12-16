@@ -3762,3 +3762,285 @@ fn derive_struct_with_field_rename_expr() {
 
     assert_json_snapshot!(schema);
 }
+
+#[test]
+fn derive_container_inline_newtype_struct() {
+    #![allow(dead_code)]
+    use serde_json::json;
+    use utoipa::PartialSchema;
+
+    #[derive(ToSchema)]
+    #[schema(inline)]
+    struct BranchName(String);
+
+    #[derive(ToSchema)]
+    struct Commit {
+        /// Target branch name
+        branch: BranchName,
+        parent: Option<BranchName>,
+        tags: Vec<BranchName>,
+    }
+
+    assert!(BranchName::INLINE);
+    assert!(!Commit::INLINE);
+
+    let schema = serde_json::to_value(Commit::schema()).unwrap();
+    assert_eq!(
+        schema,
+        json!({
+            "type": "object",
+            "required": ["branch", "tags"],
+            "properties": {
+                "branch": {
+                    "type": "string",
+                    "description": "Target branch name"
+                },
+                "parent": {
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "null" }
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                }
+            }
+        })
+    );
+
+    let mut schemas = Vec::new();
+    Commit::schemas(&mut schemas);
+    assert!(
+        schemas.is_empty(),
+        "expected no referenced component schemas, got: {:?}",
+        schemas.iter().map(|(name, _)| name).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn derive_container_inline_generic_wrapper() {
+    #![allow(dead_code)]
+    use serde_json::json;
+    use utoipa::PartialSchema;
+
+    #[derive(ToSchema)]
+    #[schema(inline)]
+    struct Redacted<T>(T);
+
+    #[derive(ToSchema)]
+    struct Street {
+        name: String,
+    }
+
+    #[derive(ToSchema)]
+    struct Address {
+        street: Street,
+    }
+
+    #[derive(ToSchema)]
+    struct Profile {
+        /// User email
+        email: Redacted<String>,
+        backup_email: Option<Redacted<String>>,
+        address: Redacted<Address>,
+    }
+
+    assert!(Redacted::<String>::INLINE);
+    assert!(!Street::INLINE);
+
+    let schema = serde_json::to_value(Profile::schema()).unwrap();
+    assert_eq!(
+        schema,
+        json!({
+            "type": "object",
+            "required": ["email", "address"],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "description": "User email"
+                },
+                "backup_email": {
+                    "oneOf": [
+                        { "type": "string" },
+                        { "type": "null" }
+                    ]
+                },
+                "address": {
+                    "type": "object",
+                    "required": ["street"],
+                    "properties": {
+                        "street": {
+                            "$ref": "#/components/schemas/Street"
+                        }
+                    }
+                }
+            }
+        })
+    );
+
+    let mut schemas = Vec::new();
+    Profile::schemas(&mut schemas);
+    let names: Vec<&str> = schemas.iter().map(|(name, _)| name.as_str()).collect();
+    assert!(
+        names.contains(&"Street"),
+        "nested non-inline dependency Street must still be collected: {names:?}"
+    );
+    assert!(
+        !names.iter().any(|name| name.starts_with("Redacted")),
+        "container-inlined wrapper must not be collected: {names:?}"
+    );
+}
+
+#[test]
+fn derive_container_inline_named_struct_and_enums() {
+    #![allow(dead_code)]
+    use serde_json::json;
+    use utoipa::PartialSchema;
+
+    #[derive(ToSchema)]
+    #[schema(inline)]
+    struct Coordinates {
+        lat: f64,
+        lon: f64,
+    }
+
+    #[derive(ToSchema)]
+    #[schema(inline)]
+    enum Color {
+        Red,
+        Green,
+        Blue,
+    }
+
+    #[derive(ToSchema)]
+    #[schema(inline)]
+    enum ExtraValue {
+        Text(String),
+        Number(i32),
+    }
+
+    #[derive(ToSchema)]
+    struct Place {
+        coords: Coordinates,
+        color: Color,
+        /// Additional metadata
+        extra: ExtraValue,
+    }
+
+    assert!(Coordinates::INLINE);
+    assert!(Color::INLINE);
+    assert!(ExtraValue::INLINE);
+
+    let schema = serde_json::to_value(Place::schema()).unwrap();
+    assert_eq!(
+        schema,
+        json!({
+            "type": "object",
+            "required": ["coords", "color", "extra"],
+            "properties": {
+                "coords": {
+                    "type": "object",
+                    "required": ["lat", "lon"],
+                    "properties": {
+                        "lat": { "type": "number", "format": "double" },
+                        "lon": { "type": "number", "format": "double" }
+                    }
+                },
+                "color": {
+                    "type": "string",
+                    "enum": ["Red", "Green", "Blue"]
+                },
+                "extra": {
+                    "allOf": [
+                        {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "required": ["Text"],
+                                    "properties": {
+                                        "Text": { "type": "string" }
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "required": ["Number"],
+                                    "properties": {
+                                        "Number": { "type": "integer", "format": "int32" }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "object",
+                            "description": "Additional metadata"
+                        }
+                    ]
+                }
+            }
+        })
+    );
+
+    let mut schemas = Vec::new();
+    Place::schemas(&mut schemas);
+    assert!(schemas.is_empty());
+}
+
+#[test]
+fn manual_to_schema_inline_const() {
+    #![allow(dead_code)]
+    use serde_json::json;
+    use utoipa::PartialSchema;
+
+    struct MyTimestamp;
+
+    impl utoipa::PartialSchema for MyTimestamp {
+        fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+            utoipa::openapi::ObjectBuilder::new()
+                .schema_type(utoipa::openapi::schema::Type::String)
+                .format(Some(utoipa::openapi::SchemaFormat::KnownFormat(
+                    utoipa::openapi::KnownFormat::DateTime,
+                )))
+                .into()
+        }
+    }
+
+    impl ToSchema for MyTimestamp {
+        const INLINE: bool = true;
+    }
+
+    #[derive(ToSchema)]
+    struct Event {
+        /// Creation timestamp
+        created_at: MyTimestamp,
+        updated_at: Option<MyTimestamp>,
+    }
+
+    assert!(MyTimestamp::INLINE);
+
+    let schema = serde_json::to_value(Event::schema()).unwrap();
+    assert_eq!(
+        schema,
+        json!({
+            "type": "object",
+            "required": ["created_at"],
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Creation timestamp"
+                },
+                "updated_at": {
+                    "oneOf": [
+                        { "type": "string", "format": "date-time" },
+                        { "type": "null" }
+                    ]
+                }
+            }
+        })
+    );
+
+    let mut schemas = Vec::new();
+    Event::schemas(&mut schemas);
+    assert!(schemas.is_empty());
+}

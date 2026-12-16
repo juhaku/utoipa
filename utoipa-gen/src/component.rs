@@ -720,6 +720,12 @@ pub struct SchemaReference {
     pub references: TokenStream,
     pub is_inline: bool,
     pub no_recursion: bool,
+    /// Optional runtime/const expression evaluating to `true` when the referenced type itself
+    /// declares `ToSchema::INLINE == true`, so `schemas()` skips adding it to `components.schemas`.
+    pub inline_check: Option<TokenStream>,
+    /// Optional guard expression restricting when this reference (and its transitive schemas)
+    /// should be collected (used for generic type arguments of container-inlined types).
+    pub collect_if: Option<TokenStream>,
 }
 
 impl SchemaReference {
@@ -1229,8 +1235,13 @@ impl ComponentSchema {
                             };
 
                         object_schema_reference.is_inline = true;
+                        object_schema_reference.inline_check =
+                            Some(quote! { <#rewritten_path as utoipa::ToSchema>::INLINE });
                         let items_tokens = if let Some(children) = &type_tree.children {
-                            schema_references.extend(Self::compose_child_references(children)?);
+                            schema_references.extend(Self::compose_child_references(
+                                children,
+                                container.generics,
+                            )?);
 
                             let composed_generics =
                                 Self::compose_generics(children, container.generics)?
@@ -1306,18 +1317,30 @@ impl ComponentSchema {
                             };
 
                         // forcibly inline primitive type parameters, otherwise use references
+                        let inline_tokens = if let Some(children) = &type_tree.children {
+                            let composed_generics = Self::compose_generics(
+                                Self::filter_const_generics(children, container.generics),
+                                container.generics,
+                            )?
+                            .collect::<Array<_>>();
+                            quote! { <#rewritten_path as utoipa::__dev::ComposeSchema>::compose(#composed_generics.to_vec()) }
+                        } else {
+                            quote! { <#rewritten_path as utoipa::PartialSchema>::schema() }
+                        };
                         if index.is_none() {
-                            let reference_tokens = if let Some(children) = &type_tree.children {
-                                let composed_generics = Self::compose_generics(
-                                    Self::filter_const_generics(children, container.generics),
-                                    container.generics,
-                                )?
-                                .collect::<Array<_>>();
-                                quote! { <#rewritten_path as utoipa::__dev::ComposeSchema>::compose(#composed_generics.to_vec()) }
-                            } else {
-                                quote! { <#rewritten_path as utoipa::PartialSchema>::schema() }
-                            };
-                            object_schema_reference.tokens = reference_tokens;
+                            object_schema_reference.tokens = inline_tokens.clone();
+                        }
+                        object_schema_reference.inline_check =
+                            Some(quote! { <#rewritten_path as utoipa::ToSchema>::INLINE });
+                        if let Some(children) = &type_tree.children {
+                            let parent_is_inline =
+                                quote! { <#rewritten_path as utoipa::ToSchema>::INLINE };
+                            for mut child_ref in
+                                Self::compose_child_references(children, container.generics)?
+                            {
+                                child_ref.collect_if = Some(parent_is_inline.clone());
+                                schema_references.push(child_ref);
+                            }
                         }
                         // any case the references call should be passed down in generic and non
                         // non generic likewise.
@@ -1343,33 +1366,85 @@ impl ComponentSchema {
                             }
                         };
 
+                        let description_tokens = description_stream.to_token_stream();
+                        let has_inline_metadata = default.is_some()
+                            || title.is_some()
+                            || read_only.is_some()
+                            || write_only.is_some()
+                            || !description_tokens.is_empty();
+
+                        let inlined_schema = if nullable {
+                            quote_diagnostics_spanned! {type_path.span()=>
+                                utoipa::openapi::RefOr::T(utoipa::openapi::schema::Schema::OneOf(
+                                    utoipa::openapi::schema::OneOfBuilder::new()
+                                        .item(#inline_tokens)
+                                        #nullable_item
+                                        @title
+                                        @default
+                                        @read_only
+                                        @write_only
+                                        #description_stream
+                                        .build()
+                                ))
+                            }?
+                        } else if has_inline_metadata {
+                            let metadata_obj = quote_diagnostics_spanned! {type_path.span()=>
+                                utoipa::openapi::schema::ObjectBuilder::new()
+                                    @title
+                                    @default
+                                    @read_only
+                                    @write_only
+                                    #description_stream
+                                    .build()
+                            }?;
+                            quote_spanned! {type_path.span()=>
+                                utoipa::__dev::merge_inline_schema(#inline_tokens, #metadata_obj)
+                            }
+                        } else {
+                            inline_tokens
+                        };
+
                         // TODO: refs support `summary` field but currently there is no such field
                         // on schemas more over there is no way to distinct the `summary` from
                         // `description` of the ref. Should we consider supporting the summary?
-                        let schema = if nullable {
-                            composed_or_ref(quote_diagnostics_spanned! {type_path.span()=>
-                                utoipa::openapi::schema::OneOfBuilder::new()
-                                    .item(utoipa::openapi::schema::RefBuilder::new()
+                        let ref_schema = if nullable {
+                            quote_diagnostics_spanned! {type_path.span()=>
+                                utoipa::openapi::RefOr::T(utoipa::openapi::schema::Schema::OneOf(
+                                    utoipa::openapi::schema::OneOfBuilder::new()
+                                        .item(utoipa::openapi::schema::RefBuilder::new()
+                                            #description_stream
+                                            .ref_location_from_schema_name(#name_tokens)
+                                        )
+                                        #nullable_item
+                                        @title
+                                        @default
+                                        @read_only
+                                        @write_only
+                                        .build()
+                                ))
+                            }?
+                        } else {
+                            quote_diagnostics_spanned! {type_path.span()=>
+                                utoipa::openapi::RefOr::Ref(
+                                    utoipa::openapi::schema::RefBuilder::new()
                                         #description_stream
                                         .ref_location_from_schema_name(#name_tokens)
-                                    )
-                                    #nullable_item
-                                    @title
-                                    @default
-                                    @read_only
-                                    @write_only
-                            }?)
-                        } else {
-                            composed_or_ref(quote_diagnostics_spanned! {type_path.span()=>
-                                utoipa::openapi::schema::RefBuilder::new()
-                                    #description_stream
-                                    .ref_location_from_schema_name(#name_tokens)
-                                    @title
-                                    @default
-                                    @read_only
-                                    @write_only
-                            }?)
+                                        @title
+                                        @default
+                                        @read_only
+                                        @write_only
+                                        .build()
+                                )
+                            }?
                         };
+
+                        let schema = composed_or_ref(quote_spanned! {type_path.span()=>
+                            if <#rewritten_path as utoipa::ToSchema>::INLINE {
+                                #inlined_schema
+                            } else {
+                                #ref_schema
+                            }
+                        });
 
                         schema.to_tokens(tokens);
                     }
@@ -1512,10 +1587,25 @@ impl ComponentSchema {
 
     fn compose_child_references<'a, I: IntoIterator<Item = &'a TypeTree<'a>> + 'a>(
         children: I,
+        generics: &'a Generics,
     ) -> Result<impl Iterator<Item = SchemaReference> + 'a, Diagnostics> {
         let iter = children.into_iter().map(|type_tree| {
+            let is_const = type_tree
+                .path
+                .as_deref()
+                .and_then(|path| path.get_ident())
+                .map(|path_ident| {
+                    generics.params.iter().any(
+                        |param| matches!(param, GenericParam::Const(ty) if ty.ident == *path_ident),
+                    )
+                })
+                .unwrap_or(false);
+            if is_const {
+                return Ok(ChildRefIter::Empty);
+            }
+
             if let Some(children) = &type_tree.children {
-                let iter = Self::compose_child_references(children)?;
+                let iter = Self::compose_child_references(children, generics)?;
                 Ok(ChildRefIter::Iter(Box::new(iter)))
             } else if type_tree.value_type == ValueType::Object {
                 let type_path = type_tree
@@ -1531,6 +1621,8 @@ impl ComponentSchema {
                     references: quote !{ <#rewritten_path as utoipa::ToSchema>::schemas(schemas) },
                     is_inline: false,
                     no_recursion: false,
+                    inline_check: Some(quote! { <#rewritten_path as utoipa::ToSchema>::INLINE }),
+                    collect_if: None,
                 }))
                 )
             } else {
