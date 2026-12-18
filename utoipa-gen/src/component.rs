@@ -918,11 +918,15 @@ impl ComponentSchema {
         description_stream: Option<&ComponentDescription<'_>>,
     ) -> Result<(), Diagnostics> {
         let example = features.pop_by(|feature| matches!(feature, Feature::Example(_)));
+        let examples = pop_feature!(features => Feature::Examples(_));
         let additional_properties = pop_feature!(features => Feature::AdditionalProperties(_));
         let nullable: Option<Nullable> =
             pop_feature!(features => Feature::Nullable(_)).into_inner();
         let default = pop_feature!(features => Feature::Default(_));
         let deprecated = pop_feature!(features => Feature::Deprecated(_)).try_to_token_stream()?;
+        let extensions = pop_feature!(features => Feature::Extensions(_));
+        let read_only = pop_feature!(features => Feature::ReadOnly(_));
+        let write_only = pop_feature!(features => Feature::WriteOnly(_));
 
         let additional_properties = additional_properties
             .as_ref()
@@ -985,9 +989,13 @@ impl ComponentSchema {
             utoipa::openapi::ObjectBuilder::new()
                 #schema_type
                 #additional_properties
+                @examples
                 #description_stream
                 #deprecated
                 @default
+                @extensions
+                @read_only
+                @write_only
         }?);
 
         example.to_tokens(tokens)
@@ -1002,6 +1010,7 @@ impl ComponentSchema {
         description_stream: Option<&ComponentDescription<'_>>,
     ) -> Result<(), Diagnostics> {
         let example = pop_feature!(features => Feature::Example(_));
+        let examples = pop_feature!(features => Feature::Examples(_));
         let xml = features.extract_vec_xml_feature(type_tree)?;
         let max_items = pop_feature!(features => Feature::MaxItems(_));
         let min_items = pop_feature!(features => Feature::MinItems(_));
@@ -1012,6 +1021,9 @@ impl ComponentSchema {
         let deprecated = pop_feature!(features => Feature::Deprecated(_)).try_to_token_stream()?;
         let content_encoding = pop_feature!(features => Feature::ContentEncoding(_));
         let content_media_type = pop_feature!(features => Feature::ContentMediaType(_));
+        let extensions = pop_feature!(features => Feature::Extensions(_));
+        let read_only = pop_feature!(features => Feature::ReadOnly(_));
+        let write_only = pop_feature!(features => Feature::WriteOnly(_));
 
         let child = type_tree
             .children
@@ -1095,7 +1107,11 @@ impl ComponentSchema {
         default.to_tokens(tokens)?;
         title.to_tokens(tokens)?;
         example.to_tokens(tokens)?;
+        examples.to_tokens(tokens)?;
         xml.to_tokens(tokens)?;
+        extensions.to_tokens(tokens)?;
+        read_only.to_tokens(tokens)?;
+        write_only.to_tokens(tokens)?;
 
         Ok(())
     }
@@ -1161,7 +1177,9 @@ impl ComponentSchema {
                         utoipa::openapi::ObjectBuilder::new()
                             .schema_type(utoipa::openapi::schema::SchemaType::AnyValue)
                             #description_stream #deprecated
-                    })
+                    });
+                    let _ = pop_feature!(features => Feature::NoRecursion(_));
+                    tokens.extend(features.to_token_stream()?);
                 }
             }
             ValueType::Object => {
@@ -1176,7 +1194,9 @@ impl ComponentSchema {
                         utoipa::openapi::ObjectBuilder::new()
                             #nullable_schema_type
                             #description_stream #deprecated
-                    })
+                    });
+                    let _ = pop_feature!(features => Feature::NoRecursion(_));
+                    tokens.extend(features.to_token_stream()?);
                 } else {
                     fn nullable_one_of_item(nullable: bool) -> Option<TokenStream> {
                         if nullable {
@@ -1215,6 +1235,21 @@ impl ComponentSchema {
                     let title = pop_feature!(features => Feature::Title(_));
                     let read_only = pop_feature!(features => Feature::ReadOnly(_));
                     let write_only = pop_feature!(features => Feature::WriteOnly(_));
+                    let extensions = pop_feature!(features => Feature::Extensions(_));
+                    let example = pop_feature!(features => Feature::Example(_));
+                    let examples = pop_feature!(features => Feature::Examples(_));
+                    let has_property_features = !deprecated.is_empty()
+                        || example.is_some()
+                        || examples.is_some()
+                        || extensions.is_some();
+                    // Keywords describing the property itself, emitted on the outermost schema
+                    // built for the field (the `$ref`, `oneOf` or `allOf`).
+                    let property_features = quote_diagnostics! {
+                        #deprecated
+                        @example
+                        @examples
+                        @extensions
+                    }?;
 
                     if is_inline {
                         let schema_type = SchemaType {
@@ -1265,9 +1300,12 @@ impl ComponentSchema {
                             quote_diagnostics_spanned! {type_path.span()=>
                                 utoipa::openapi::schema::OneOfBuilder::new()
                                     .item(#items_tokens)
+                                    @read_only
+                                    @write_only
                                     #nullable_item
                                 @title
                                 @default
+                                #property_features
                                 #description_stream
                             }?
                         } else if default.is_some()
@@ -1287,7 +1325,16 @@ impl ComponentSchema {
                                             @write_only
                                             #description_stream
                                     )
+                                    #property_features
                             }?
+                        } else if has_property_features {
+                            // The inlined schema is an opaque `RefOr<Schema>`, so wrap it to
+                            // have a schema of the property's own to put the keywords on.
+                            quote! {
+                                utoipa::openapi::schema::AllOfBuilder::new()
+                                    .item(#items_tokens)
+                                    #property_features
+                            }
                         } else {
                             items_tokens
                         };
@@ -1358,6 +1405,7 @@ impl ComponentSchema {
                                     @default
                                     @read_only
                                     @write_only
+                                    #property_features
                             }?)
                         } else {
                             composed_or_ref(quote_diagnostics_spanned! {type_path.span()=>
@@ -1368,6 +1416,7 @@ impl ComponentSchema {
                                     @default
                                     @read_only
                                     @write_only
+                                    #property_features
                             }?)
                         };
 
