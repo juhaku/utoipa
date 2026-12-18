@@ -153,9 +153,17 @@ impl ToTokensDiagnostics for IntoParams {
                     }, &serde_container, &self.generics)?;
 
 
-                Ok(param.to_token_stream())
+                Ok(param)
             })
-            .collect::<Result<Vec<TokenStream>, Diagnostics>>()?;
+            .collect::<Result<Vec<_>, Diagnostics>>()?;
+        let schema_references = params
+            .iter()
+            .map(|param| param.schema_references.clone())
+            .collect::<TokenStream>();
+        let params = params
+            .iter()
+            .map(ToTokens::to_token_stream)
+            .collect::<Vec<_>>();
 
         let generic_schemas = get_generic_schemas(&self.generics);
         tokens.extend(quote! {
@@ -163,6 +171,10 @@ impl ToTokensDiagnostics for IntoParams {
                 fn into_params(parameter_in_provider: impl Fn() -> Option<utoipa::openapi::path::ParameterIn>) -> Vec<utoipa::openapi::path::Parameter> {
                     let mut generics: Vec<utoipa::openapi::RefOr<utoipa::openapi::Schema>> = vec![ #(#generic_schemas),* ];
                     vec![#(#params),*].into_iter().filter(Option::is_some).flatten().collect()
+                }
+
+                fn schemas(schemas: &mut Vec<(String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>) {
+                    #schema_references
                 }
             }
         });
@@ -329,6 +341,7 @@ impl Parse for FieldFeatures {
 #[cfg_attr(feature = "debug", derive(Debug))]
 struct Param {
     tokens: TokenStream,
+    schema_references: TokenStream,
 }
 
 impl Param {
@@ -341,6 +354,7 @@ impl Param {
         generics: &Generics,
     ) -> Result<Self, Diagnostics> {
         let mut tokens = TokenStream::new();
+        let mut schema_references = TokenStream::new();
         let field_serde_params = &field_serde_params;
         let ident = &field.ident;
         let mut name = ident
@@ -361,6 +375,7 @@ impl Param {
         if should_always_ignore {
             return Ok(Self {
                 tokens: quote! { None },
+                schema_references,
             });
         }
         let rename = pop_feature!(param_features => Feature::Rename(_) as Option<Rename>)
@@ -456,6 +471,10 @@ impl Param {
                 option_is_nullable,
             )?;
             let schema_tokens = schema.to_token_stream();
+            schema_references = component::schema_references_to_tokens(
+                TokenStream::new(),
+                schema.schema_references,
+            );
 
             tokens.extend(quote! { .schema(Some(#schema_tokens)).build() });
         }
@@ -473,7 +492,10 @@ impl Param {
             _ => quote! { Some(#tokens) },
         };
 
-        Ok(Self { tokens })
+        Ok(Self {
+            tokens,
+            schema_references,
+        })
     }
 
     /// Resolve [`Param`] features and split features into two [`Vec`]s. Features are split by
