@@ -3144,6 +3144,133 @@ fn derive_mixed_enum_description_override() {
 }
 
 #[test]
+#[cfg(feature = "repr")]
+fn derive_repr_enum_description_override() {
+    let value = api_doc! {
+        /// Normal description
+        #[repr(u8)]
+        #[schema(
+            description = include_str!("./testdata/description_override")
+        )]
+        enum ReprEnum {
+            One = 1,
+            Two
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_named_field_description_override() {
+    const FIELD_DESCRIPTION: &str = "This is description from const";
+
+    #[allow(unused)]
+    #[derive(ToSchema)]
+    struct User {
+        name: &'static str,
+    }
+
+    let value = api_doc! {
+        struct SchemaFieldDescOverride {
+            /// Normal description
+            #[schema(description = "This is overridden description")]
+            overridden: String,
+            #[schema(description = FIELD_DESCRIPTION)]
+            from_const: String,
+            /// Normal description
+            #[schema(description = include_str!("./testdata/description_override"))]
+            user: User,
+            /// Normal description
+            not_overridden: String,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_mixed_enum_variant_description_override() {
+    let value = api_doc! {
+        enum VariantDescOverride {
+            /// Normal description
+            #[schema(description = "This is overridden unit description")]
+            Unit,
+            /// Normal description
+            #[schema(description = "This is overridden named description")]
+            Named { id: i32 },
+            /// Normal description
+            #[schema(description = "This is overridden unnamed description")]
+            Unnamed(String),
+            /// Normal description
+            NotOverridden(i32),
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_mixed_enum_internally_tagged_variant_description_override() {
+    let value = api_doc! {
+        #[derive(Serialize)]
+        #[serde(tag = "tag")]
+        enum VariantDescOverride {
+            /// Normal description
+            #[schema(description = "This is overridden unit description")]
+            Unit,
+            /// Normal description
+            #[schema(description = "This is overridden named description")]
+            Named { id: i32 },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_mixed_enum_adjacently_tagged_variant_description_override() {
+    let value = api_doc! {
+        #[derive(Serialize)]
+        #[serde(tag = "tag", content = "content")]
+        enum VariantDescOverride {
+            /// Normal description
+            #[schema(description = "This is overridden unit description")]
+            Unit,
+            /// Normal description
+            #[schema(description = "This is overridden named description")]
+            Named { id: i32 },
+            /// Normal description
+            #[schema(description = "This is overridden unnamed description")]
+            Unnamed(String),
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_mixed_enum_untagged_variant_description_override() {
+    let value = api_doc! {
+        #[derive(Serialize)]
+        #[serde(untagged)]
+        enum VariantDescOverride {
+            /// Normal description
+            #[schema(description = "This is overridden unit description")]
+            Unit,
+            /// Normal description
+            #[schema(description = "This is overridden named description")]
+            Named { id: i32 },
+            /// Normal description
+            #[schema(description = "This is overridden unnamed description")]
+            Unnamed(String),
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn content_encoding_named_field() {
     let item = api_doc! {
         struct PersonRequest {

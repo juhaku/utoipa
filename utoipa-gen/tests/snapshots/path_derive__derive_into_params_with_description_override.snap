@@ -1,0 +1,41 @@
+---
+source: utoipa-gen/tests/path_derive.rs
+expression: value
+---
+[
+  {
+    "description": "This is overridden description",
+    "in": "query",
+    "name": "overridden",
+    "required": true,
+    "schema": {
+      "type": "string"
+    }
+  },
+  {
+    "description": "This is description from const",
+    "in": "query",
+    "name": "from_const",
+    "required": true,
+    "schema": {
+      "type": "string"
+    }
+  },
+  {
+    "description": "Normal description",
+    "in": "query",
+    "name": "not_overridden",
+    "required": true,
+    "schema": {
+      "type": "string"
+    }
+  },
+  {
+    "in": "query",
+    "name": "with_schema_with",
+    "required": false,
+    "schema": {
+      "type": "string"
+    }
+  }
+]

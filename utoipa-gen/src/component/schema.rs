@@ -650,8 +650,13 @@ impl NamedStructSchema {
         let override_type_tree = value_type
             .as_ref()
             .map_try(|value_type| value_type.as_type_tree())?;
+        let description_override =
+            pop_feature!(field_features => Feature::Description(_) as Option<Description>);
         let comments = CommentAttributes::from_attributes(&field.attrs);
-        let description = &ComponentDescription::CommentAttributes(&comments);
+        let description = description_override
+            .as_ref()
+            .map(ComponentDescription::Description)
+            .unwrap_or(ComponentDescription::CommentAttributes(&comments));
 
         let schema_with = pop_feature!(field_features => Feature::SchemaWith(_));
         let required = pop_feature!(field_features => Feature::Required(_) as Option<crate::component::features::attributes::Required>);
@@ -675,7 +680,7 @@ impl NamedStructSchema {
                 let props = super::ComponentSchemaProps {
                     type_tree,
                     features: field_features,
-                    description: Some(description),
+                    description: Some(&description),
                     container: &super::Container {
                         generics: root.generics,
                     },
@@ -889,6 +894,7 @@ impl<'e> EnumSchema<'e> {
                             super::features::attributes::Default,
                             super::features::attributes::Title,
                             crate::component::features::attributes::Deprecated,
+                            Description,
                             As
                         ))
                     })?

@@ -13,8 +13,8 @@ use crate::{
         features::{
             self,
             attributes::{
-                AdditionalProperties, AllowReserved, Example, Explode, Format, Ignore, Inline,
-                IntoParamsNames, Nullable, ReadOnly, Rename, RenameAll, SchemaWith, Style,
+                AdditionalProperties, AllowReserved, Description, Example, Explode, Format, Ignore,
+                Inline, IntoParamsNames, Nullable, ReadOnly, Rename, RenameAll, SchemaWith, Style,
                 WriteOnly, XmlAttr,
             },
             validation::{
@@ -321,7 +321,8 @@ impl Parse for FieldFeatures {
             MaxItems,
             MinItems,
             AdditionalProperties,
-            Ignore
+            Ignore,
+            Description
         )))
     }
 }
@@ -408,14 +409,20 @@ impl Param {
             tokens.extend(quote! { .deprecated(Some(#deprecated)) });
         }
 
+        let description_override =
+            pop_feature!(param_features => Feature::Description(_) as Option<Description>);
         let schema_with = pop_feature!(param_features => Feature::SchemaWith(_));
         if let Some(schema_with) = schema_with {
             tokens.extend(quote_diagnostics! { .schema(Some(@schema_with)).build() }?);
         } else {
-            let description =
-                CommentAttributes::from_attributes(&field.attrs).as_formatted_string();
-            if !description.is_empty() {
-                tokens.extend(quote! { .description(Some(#description))})
+            if let Some(description) = description_override {
+                tokens.extend(quote! { .description(Some(#description)) });
+            } else {
+                let description =
+                    CommentAttributes::from_attributes(&field.attrs).as_formatted_string();
+                if !description.is_empty() {
+                    tokens.extend(quote! { .description(Some(#description))})
+                }
             }
 
             let value_type = pop_feature!(param_features => Feature::ValueType(_) as Option<features::attributes::ValueType>);

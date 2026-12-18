@@ -1207,6 +1207,46 @@ fn derive_into_params_required() {
 }
 
 #[test]
+fn derive_into_params_with_description_override() {
+    const PARAM_DESCRIPTION: &str = "This is description from const";
+
+    fn custom_schema() -> Object {
+        ObjectBuilder::new()
+            .schema_type(utoipa::openapi::Type::String)
+            .build()
+    }
+
+    #[derive(IntoParams)]
+    #[into_params(parameter_in = Query)]
+    #[allow(unused)]
+    struct Params {
+        /// Normal description
+        #[param(description = "This is overridden description")]
+        overridden: String,
+        #[param(description = PARAM_DESCRIPTION)]
+        from_const: String,
+        /// Normal description
+        not_overridden: String,
+        /// Normal description
+        #[param(description = "This is ignored description", schema_with = custom_schema)]
+        with_schema_with: String,
+    }
+
+    #[utoipa::path(get, path = "/params", params(Params))]
+    #[allow(unused)]
+    fn get_params() {}
+    let operation = test_api_fn_doc! {
+        get_params,
+        operation: get,
+        path: "/params"
+    };
+
+    let value = operation.pointer("/parameters");
+
+    assert_json_snapshot!(value)
+}
+
+#[test]
 fn derive_into_params_option_with_deserialize_with_is_required() {
     use serde::Deserialize;
 
