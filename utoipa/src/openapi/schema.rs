@@ -900,6 +900,14 @@ builder! {
         /// Optional extensions `x-something`.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
+
+        /// Declares the schema as "read only".
+        #[serde(rename = "readOnly", skip_serializing_if = "Option::is_none")]
+        pub read_only: Option<bool>,
+
+        /// Declares the schema as "write only".
+        #[serde(rename = "writeOnly", skip_serializing_if = "Option::is_none")]
+        pub write_only: Option<bool>,
     }
 }
 
@@ -943,6 +951,8 @@ impl Default for AllOf {
             examples: Default::default(),
             discriminator: Default::default(),
             extensions: Default::default(),
+            read_only: Default::default(),
+            write_only: Default::default(),
         }
     }
 }
@@ -999,6 +1009,16 @@ impl AllOfBuilder {
     /// Add openapi extensions (`x-something`) for [`AllOf`].
     pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
         set_value!(self extensions extensions)
+    }
+
+    /// Add or change read only flag for [`AllOf`].
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        set_value!(self read_only Some(read_only))
+    }
+
+    /// Add or change write only flag for [`AllOf`].
+    pub fn write_only(mut self, write_only: bool) -> Self {
+        set_value!(self write_only Some(write_only))
     }
 
     to_array_builder!();
@@ -3228,6 +3248,55 @@ mod tests {
 
         let value = serde_json::to_value(&json_value).unwrap();
         assert_eq!(value.get("x-some-extension"), Some(&expected));
+    }
+
+    #[test]
+    fn serialize_deserialize_all_of_metadata() {
+        let schema: RefOr<Schema> = AllOfBuilder::new()
+            .item(
+                ObjectBuilder::new()
+                    .schema_type(Type::String)
+                    .enum_values(Some(["Red", "Green"])),
+            )
+            .title(Some("Color"))
+            .description(Some("The color."))
+            .default(Some(json!("Red")))
+            .read_only(true)
+            .write_only(false)
+            .into();
+
+        let value = serde_json::to_value(&schema).unwrap();
+        assert_eq!(
+            value,
+            json!({
+                "allOf": [
+                    {
+                        "type": "string",
+                        "enum": ["Red", "Green"]
+                    }
+                ],
+                "title": "Color",
+                "description": "The color.",
+                "default": "Red",
+                "readOnly": true,
+                "writeOnly": false
+            })
+        );
+
+        let deserialized: RefOr<Schema> = serde_json::from_value(value.clone()).unwrap();
+        match &deserialized {
+            RefOr::T(Schema::AllOf(all_of)) => {
+                assert_eq!(all_of.items.len(), 1);
+                assert_eq!(all_of.schema_type, SchemaType::AnyValue);
+                assert_eq!(all_of.title.as_deref(), Some("Color"));
+                assert_eq!(all_of.description.as_deref(), Some("The color."));
+                assert_eq!(all_of.default, Some(json!("Red")));
+                assert_eq!(all_of.read_only, Some(true));
+                assert_eq!(all_of.write_only, Some(false));
+            }
+            _ => panic!("expected Schema::AllOf"),
+        }
+        assert_eq!(serde_json::to_value(&deserialized).unwrap(), value);
     }
 
     #[test]

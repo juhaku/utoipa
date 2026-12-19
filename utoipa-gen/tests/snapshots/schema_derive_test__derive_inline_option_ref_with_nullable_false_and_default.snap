@@ -26,14 +26,11 @@ expression: schema
             "value"
           ],
           "type": "object"
-        },
-        {
-          "default": {
-            "value": "foo"
-          },
-          "type": "object"
         }
-      ]
+      ],
+      "default": {
+        "value": "foo"
+      }
     }
   },
   "type": "object"
