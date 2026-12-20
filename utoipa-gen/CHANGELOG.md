@@ -5,6 +5,7 @@
 ### Added
 
 * Add support for jiff v0.2 (https://github.com/juahku/utoipa/pull/1332)
+* Add `Time` to `KnownFormat` and recognize `Time` as a string schema with the `chrono`, `time`, or `jiff_0_2` feature (https://github.com/juhaku/utoipa/pull/1383)
 
 ## 5.3.1 - Jan 6 2025
 
