@@ -4,6 +4,7 @@
 
 ### Added
 
+* Add `Time` to `KnownFormat` and recognize `Time` as a string schema with the `chrono`, `time`, or `jiff_0_2` feature (https://github.com/juhaku/utoipa/pull/1383)
 * Add support for expression for `title` and `names` (https://github.com/juhaku/utoipa/pull/1524)
 * Add support for merging `OpenApi` derives with `merge(...)` (https://github.com/juhaku/utoipa/pull/1304)
 
