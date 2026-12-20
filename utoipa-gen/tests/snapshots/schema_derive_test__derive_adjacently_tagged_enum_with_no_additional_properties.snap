@@ -1,0 +1,94 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "enum": [
+            "Ping"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "command": {
+          "enum": [
+            "Count"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "args",
+        "command"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "command": {
+          "enum": [
+            "Empty"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "args",
+        "command"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
+        "command": {
+          "enum": [
+            "Set"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "args",
+        "command"
+      ],
+      "type": "object"
+    }
+  ]
+}

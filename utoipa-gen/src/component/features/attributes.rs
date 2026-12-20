@@ -735,6 +735,12 @@ impl From<AdditionalProperties> for Feature {
     }
 }
 
+impl From<bool> for AdditionalProperties {
+    fn from(value: bool) -> Self {
+        Self(value)
+    }
+}
+
 impl_feature! {
     #[derive(Clone)]
     #[cfg_attr(feature = "debug", derive(Debug))]

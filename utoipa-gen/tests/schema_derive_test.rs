@@ -2459,6 +2459,73 @@ fn derive_externally_tagged_enum_with_no_additional_properties() {
 }
 
 #[test]
+fn derive_internally_tagged_mixed_enum_with_no_additional_properties() {
+    #[derive(serde::Deserialize, ToSchema)]
+    #[allow(unused)]
+    struct Payload {
+        id: u32,
+    }
+
+    let value = api_doc! {
+        #[derive(serde::Deserialize)]
+        #[serde(tag = "command", deny_unknown_fields)]
+        enum Command {
+            Ping,
+            Reset(Payload),
+            Set { value: u32 },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_externally_tagged_mixed_enum_with_no_additional_properties() {
+    let value = api_doc! {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        enum Command {
+            Ping,
+            Pair(u32, u32),
+            Set { value: u32 },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_adjacently_tagged_enum_with_no_additional_properties() {
+    let value = api_doc! {
+        #[derive(serde::Deserialize)]
+        #[serde(tag = "command", content = "args", deny_unknown_fields)]
+        enum Command {
+            Ping,
+            Count(u32),
+            Empty {},
+            Set { value: u32 },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_untagged_enum_with_no_additional_properties() {
+    let value = api_doc! {
+        #[derive(serde::Deserialize)]
+        #[serde(untagged, deny_unknown_fields)]
+        enum Command {
+            Ping,
+            Count(u32),
+            Set { value: u32 },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 #[cfg(feature = "repr")]
 fn derive_schema_for_repr_enum() {
     let value = api_doc! {
