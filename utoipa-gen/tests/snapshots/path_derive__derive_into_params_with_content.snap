@@ -1,0 +1,110 @@
+---
+source: utoipa-gen/tests/path_derive.rs
+expression: value
+---
+[
+  {
+    "content": {
+      "application/json": {
+        "example": {
+          "limit": 10,
+          "name": "foo"
+        },
+        "schema": {
+          "$ref": "#/components/schemas/Filter"
+        }
+      }
+    },
+    "in": "header",
+    "name": "filter",
+    "required": false
+  },
+  {
+    "content": {
+      "application/vnd.filter+json": {
+        "examples": {
+          "basic": {
+            "summary": "Basic filter",
+            "value": {
+              "query": "name:foo"
+            }
+          }
+        },
+        "schema": {
+          "$ref": "#/components/schemas/FilterV2"
+        }
+      }
+    },
+    "in": "header",
+    "name": "custom",
+    "required": true
+  },
+  {
+    "content": {
+      "application/xml": {
+        "schema": {
+          "properties": {
+            "limit": {
+              "format": "int32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "in": "header",
+    "name": "xml",
+    "required": true
+  },
+  {
+    "content": {
+      "text/plain": {}
+    },
+    "in": "header",
+    "name": "text",
+    "required": true
+  },
+  {
+    "content": {
+      "application/json": {
+        "schema": {
+          "$ref": "#/components/schemas/Filter"
+        }
+      }
+    },
+    "in": "header",
+    "name": "default",
+    "required": true
+  },
+  {
+    "content": {
+      "application/vnd.ext+json": {
+        "schema": {
+          "$ref": "./filter.json"
+        }
+      }
+    },
+    "in": "header",
+    "name": "reference",
+    "required": true
+  },
+  {
+    "in": "header",
+    "name": "plain",
+    "required": true,
+    "schema": {
+      "type": "string"
+    }
+  }
+]
