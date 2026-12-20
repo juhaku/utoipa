@@ -6,6 +6,7 @@
 
 * Add support for expression for `title` and `names` (https://github.com/juhaku/utoipa/pull/1524)
 * Add support for merging `OpenApi` derives with `merge(...)` (https://github.com/juhaku/utoipa/pull/1304)
+* Add `query` as an http method and recognize the actix-web `#[query]` route macro (https://github.com/juhaku/utoipa/issues/1651)
 
 ### Changed
 

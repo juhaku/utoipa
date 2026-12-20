@@ -102,6 +102,7 @@ impl Paths {
                 HttpMethod::Head => path.head.as_ref(),
                 HttpMethod::Patch => path.patch.as_ref(),
                 HttpMethod::Trace => path.trace.as_ref(),
+                HttpMethod::Query => path.query.as_ref(),
             })
     }
 
@@ -131,6 +132,7 @@ impl Paths {
                     HttpMethod::Head => existing_item.head = Some(operation.clone()),
                     HttpMethod::Patch => existing_item.patch = Some(operation.clone()),
                     HttpMethod::Trace => existing_item.trace = Some(operation.clone()),
+                    HttpMethod::Query => existing_item.query = Some(operation.clone()),
                 };
             }
         } else {
@@ -318,6 +320,7 @@ impl PathItem {
             HttpMethod::Head => path_item.head = Some(operation.into()),
             HttpMethod::Patch => path_item.patch = Some(operation.into()),
             HttpMethod::Trace => path_item.trace = Some(operation.into()),
+            HttpMethod::Query => path_item.query = Some(operation.into()),
         };
 
         path_item
@@ -340,6 +343,7 @@ impl PathItem {
                 HttpMethod::Head => path_item.head = Some(operation.clone()),
                 HttpMethod::Patch => path_item.patch = Some(operation.clone()),
                 HttpMethod::Trace => path_item.trace = Some(operation.clone()),
+                HttpMethod::Query => path_item.query = Some(operation.clone()),
             };
         }
 
@@ -402,6 +406,7 @@ impl PathItemBuilder {
             HttpMethod::Head => self.head = Some(operation.into()),
             HttpMethod::Patch => self.patch = Some(operation.into()),
             HttpMethod::Trace => self.trace = Some(operation.into()),
+            HttpMethod::Query => self.query = Some(operation.into()),
         };
 
         self
@@ -499,6 +504,13 @@ pub enum HttpMethod {
     Patch,
     /// Type mapping for HTTP _TRACE_ request.
     Trace,
+    /// Type mapping for HTTP _QUERY_ request.
+    ///
+    /// _`QUERY`_ is defined by OpenAPI 3.2 and mirrors a _`GET`_ request that is allowed to carry a
+    /// request body. See the [specification][query] for details.
+    ///
+    /// [query]: https://learn.openapis.org/specification/http-methods.html#query-method-support
+    Query,
 }
 
 builder! {
@@ -1099,6 +1111,9 @@ mod tests {
                 if path_item.trace.is_some() {
                     path_methods.push((path, &HttpMethod::Trace));
                 }
+                if path_item.query.is_some() {
+                    path_methods.push((path, &HttpMethod::Query));
+                }
 
                 path_methods
             })
@@ -1134,6 +1149,32 @@ mod tests {
             ];
             assert_eq!(actual_value, expected_value);
         }
+    }
+
+    #[test]
+    fn query_method_maps_to_the_query_operation() {
+        let path_item = PathItem::new(HttpMethod::Query, Operation::new());
+        assert!(path_item.query.is_some());
+        assert!(path_item.get.is_none());
+        assert!(path_item.trace.is_none());
+
+        let mut paths = PathsBuilder::new()
+            .path(
+                "/search",
+                PathItem::new(HttpMethod::Query, Operation::new()),
+            )
+            .build();
+        assert!(paths
+            .get_path_operation("/search", HttpMethod::Query)
+            .is_some());
+        assert!(paths
+            .get_path_operation("/search", HttpMethod::Get)
+            .is_none());
+
+        paths.add_path_operation("/search", vec![HttpMethod::Query], Operation::new());
+        assert!(paths
+            .get_path_operation("/search", HttpMethod::Query)
+            .is_some());
     }
 
     #[test]

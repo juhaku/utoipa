@@ -5,6 +5,10 @@ to look into changes introduced to **`utoipa-gen`**.
 
 ### Unreleased
 
+### Added
+
+* Add `HttpMethod::Query` and map it to the OpenAPI 3.2 `query` operation of `PathItem` (https://github.com/juhaku/utoipa/issues/1651)
+
 ### Fixed
 
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
