@@ -2396,7 +2396,7 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 ///   complex serialization, e.g. a JSON-encoded header value. Cannot be used together with
 ///   `content(...)`.
 ///
-/// * `content((...), (...))` Defines one or more media type representations for the parameter under
+/// * `content((...))` Defines exactly one media type representation for the parameter under
 ///   its [`content`][content] map instead of `schema`. Supports the same syntax as
 ///   [multiple request body content][`macro@path#multiple-request-body-content`], e.g.
 ///   `(Filter = "application/json", example = ...)` or `(inline(Filter) = "application/xml")`.
@@ -2676,10 +2676,30 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 /// #[into_params(parameter_in = Header)]
 /// struct HeaderParams {
 ///     #[param(content(
-///         (Filter = "application/json", example = json!({"name": "foo"})),
-///         (inline(Filter) = "application/xml")
+///         (Filter = "application/json", example = json!({"name": "foo"}))
 ///     ))]
 ///     filter: Option<Filter>,
+/// }
+/// ```
+/// A parameter content map must contain exactly one entry:
+///
+/// ```compile_fail
+/// use utoipa::IntoParams;
+/// #[derive(IntoParams)]
+/// struct Params {
+///     #[param(content(("application/json"), ("text/plain")))]
+///     value: String,
+/// }
+/// ```
+///
+/// A parameter cannot declare content more than once:
+///
+/// ```compile_fail
+/// use utoipa::IntoParams;
+/// #[derive(IntoParams)]
+/// struct Params {
+///     #[param(content(("application/json")), content(("text/plain")))]
+///     value: String,
 /// }
 /// ```
 ///

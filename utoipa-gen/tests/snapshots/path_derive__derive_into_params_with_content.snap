@@ -13,7 +13,14 @@ expression: value
         "schema": {
           "$ref": "#/components/schemas/Filter"
         }
-      },
+      }
+    },
+    "in": "header",
+    "name": "filter",
+    "required": false
+  },
+  {
+    "content": {
       "application/vnd.filter+json": {
         "examples": {
           "basic": {
@@ -26,7 +33,14 @@ expression: value
         "schema": {
           "$ref": "#/components/schemas/FilterV2"
         }
-      },
+      }
+    },
+    "in": "header",
+    "name": "custom",
+    "required": true
+  },
+  {
+    "content": {
       "application/xml": {
         "schema": {
           "properties": {
@@ -47,13 +61,19 @@ expression: value
           ],
           "type": "object"
         }
-      },
+      }
+    },
+    "in": "header",
+    "name": "xml",
+    "required": true
+  },
+  {
+    "content": {
       "text/plain": {}
     },
-    "description": "Encoded filter supporting multiple media types.",
     "in": "header",
-    "name": "filter",
-    "required": false
+    "name": "text",
+    "required": true
   },
   {
     "content": {
@@ -61,7 +81,14 @@ expression: value
         "schema": {
           "$ref": "#/components/schemas/Filter"
         }
-      },
+      }
+    },
+    "in": "header",
+    "name": "default",
+    "required": true
+  },
+  {
+    "content": {
       "application/vnd.ext+json": {
         "schema": {
           "$ref": "./filter.json"
@@ -69,7 +96,7 @@ expression: value
       }
     },
     "in": "header",
-    "name": "default_and_ref",
+    "name": "reference",
     "required": true
   },
   {

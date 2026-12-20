@@ -1291,18 +1291,18 @@ fn derive_into_params_with_content() {
     #[into_params(parameter_in = Header)]
     #[allow(unused)]
     struct Params {
-        /// Encoded filter supporting multiple media types.
-        #[param(content(
-            (Filter = "application/json", example = json!({"name": "foo", "limit": 10})),
-            (FilterV2 = CUSTOM_JSON, examples(
-                ("basic" = (summary = "Basic filter", value = json!({"query": "name:foo"})))
-            )),
-            (inline(Filter) = "application/xml"),
-            ("text/plain")
-        ))]
+        #[param(content((Filter = "application/json", example = json!({"name": "foo", "limit": 10}))))]
         filter: Option<Filter>,
-        #[param(content((Filter), (ref("./filter.json") = "application/vnd.ext+json")))]
-        default_and_ref: Filter,
+        #[param(content((FilterV2 = CUSTOM_JSON, examples(("basic" = (summary = "Basic filter", value = json!({"query": "name:foo"})))))))]
+        custom: FilterV2,
+        #[param(content((inline(Filter) = "application/xml")))]
+        xml: Filter,
+        #[param(content(("text/plain")))]
+        text: String,
+        #[param(content((Filter)))]
+        default: Filter,
+        #[param(content((ref("./filter.json") = "application/vnd.ext+json")))]
+        reference: Filter,
         plain: String,
     }
 

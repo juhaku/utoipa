@@ -411,6 +411,13 @@ impl Param {
         }
 
         let content = pop_feature!(param_features => Feature::Content(_) as Option<features::attributes::Content>);
+        if let Some(duplicate) = pop_feature!(param_features => Feature::Content(_) as Option<features::attributes::Content>)
+        {
+            return Err(Diagnostics::with_span(
+                duplicate.span(),
+                "content(...) may only be specified once",
+            ));
+        }
         let content_type = pop_feature!(param_features => Feature::ContentType(_) as Option<features::attributes::ContentType>);
         let schema_with = pop_feature!(param_features => Feature::SchemaWith(_));
 

@@ -910,10 +910,10 @@ impl Parse for Content {
                 .into_iter()
                 .collect::<Vec<_>>();
 
-        if content.is_empty() {
+        if content.len() != 1 {
             return Err(Error::new(
                 attribute.span(),
-                "content(...) must contain at least one media type",
+                "content(...) must contain exactly one media type",
             ));
         }
 
