@@ -11,8 +11,12 @@ use syn::{
 };
 
 use crate::{
-    component::ComponentSchema, parse_utils, path::media_type::Schema, AnyValue, Diagnostics,
-    ToTokensDiagnostics,
+    component::ComponentSchema,
+    features::attributes::Extensions,
+    parse_utils,
+    path::media_type::Schema,
+    token_stream::{quote_diagnostics, Diagnostics, ToTokensDiagnostics},
+    AnyValue,
 };
 
 use self::{header::Header, link::LinkTuple};
@@ -233,6 +237,7 @@ pub struct ResponseValue<'r> {
     links: Punctuated<LinkTuple, Comma>,
     content: Vec<MediaTypeAttr<'r>>,
     is_content_group: bool,
+    extensions: Option<Extensions>,
 }
 
 impl Parse for ResponseValue<'_> {
@@ -262,7 +267,7 @@ impl Parse for ResponseValue<'_> {
 
 impl<'r> ResponseValue<'r> {
     const EXPECTED_ATTRIBUTES: &'static str =
-        "description, body, content_type, headers, example, examples";
+        "description, body, content_type, item_schema, headers, example, examples";
 
     fn parse_named_attributes(&mut self, input: ParseStream, attribute: &Ident) -> syn::Result<()> {
         let attribute_name = &*attribute.to_string();
@@ -312,15 +317,20 @@ impl<'r> ResponseValue<'r> {
                     buf.call(MediaTypeAttr::parse)
                 }
 
-                let content =
-                    parse_utils::parse_comma_separated_within_parethesis_with(input, group_parser)?
-                        .into_iter()
-                        .collect::<Vec<_>>();
+                let content = parse_utils::parse_comma_separated_within_parenthesis_with(
+                    input,
+                    group_parser,
+                )?
+                .into_iter()
+                .collect::<Vec<_>>();
 
                 self.content = content;
             }
             "links" => {
                 self.links = parse_utils::parse_comma_separated_within_parenthesis(input)?;
+            }
+            "extensions" => {
+                self.extensions = Some(input.parse::<Extensions>()?);
             }
             _ => {
                 self.content
@@ -431,6 +441,7 @@ impl ToTokensDiagnostics for ResponseTuple<'_> {
 
                 for media_type in value.content.iter().filter(|media_type| {
                     !(matches!(media_type.schema, Schema::Default(DefaultSchema::None))
+                        && matches!(media_type.item_schema, Schema::Default(DefaultSchema::None))
                         && media_type.content_type.is_none())
                 }) {
                     let default_content_type = media_type.schema.get_default_content_type()?;
@@ -449,16 +460,20 @@ impl ToTokensDiagnostics for ResponseTuple<'_> {
 
                 for header in &value.headers {
                     let name = &header.name;
-                    let header = crate::as_tokens_or_diagnostics!(header);
-                    tokens.extend(quote! {
-                        .header(#name, #header)
-                    })
+                    tokens.extend(quote_diagnostics! {
+                        .header(#name, @header)
+                    }?)
                 }
 
                 for LinkTuple(name, link) in &value.links {
                     tokens.extend(quote! {
                         .link(#name, #link)
                     })
+                }
+                if let Some(ref extensions) = value.extensions {
+                    tokens.extend(quote! {
+                        .extensions(Some(#extensions))
+                    });
                 }
 
                 tokens.extend(quote! { .build() });
@@ -662,11 +677,11 @@ struct ResponseStatus(TokenStream2);
 
 impl Parse for ResponseStatus {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        fn parse_lit_int(input: ParseStream) -> syn::Result<Cow<'_, str>> {
+        fn parse_lit_int(input: ParseStream<'_>) -> syn::Result<Cow<'_, str>> {
             input.parse::<LitInt>()?.base10_parse().map(Cow::Owned)
         }
 
-        fn parse_lit_str_status_range(input: ParseStream) -> syn::Result<Cow<'_, str>> {
+        fn parse_lit_str_status_range(input: ParseStream<'_>) -> syn::Result<Cow<'_, str>> {
             const VALID_STATUS_RANGES: [&str; 6] = ["default", "1XX", "2XX", "3XX", "4XX", "5XX"];
 
             input
@@ -751,8 +766,7 @@ impl ToTokensDiagnostics for Responses<'_> {
                     }
                     Response::Tuple(response) => {
                         let code = &response.status_code;
-                        let response = crate::as_tokens_or_diagnostics!(response);
-                        Ok(quote! { .response(#code, #response) })
+                        Ok(quote_diagnostics! { .response(#code, @response) }?)
                     }
                 })
                 .collect::<Result<Vec<_>, Diagnostics>>()?

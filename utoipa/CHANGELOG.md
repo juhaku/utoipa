@@ -3,14 +3,48 @@
 **`utoipa`** is in direct correlation with **`utoipa-gen`** ([CHANGELOG.md](../utoipa-gen/CHANGELOG.md)). You might want
 to look into changes introduced to **`utoipa-gen`**.
 
-## Unreleased
+### Unreleased
+
+### Fixed
+
+* Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
+
+## 6.0.0 - Sep 23 2026
 
 ### Added
 
-* Add support for jiff v0.2 (https://github.com/juahku/utoipa/pull/1332)
+* Add support for OpenAPI 3.2.0 specification via `Version32` (https://github.com/juhaku/utoipa/pull/1555)
+  - Supports `$self` (`self_uri` field), `webhooks`, and `jsonSchemaDialect` on OpenAPI root
+  - Adds expanded components support: `mediaTypes`, `parameters`, `examples`, `requestBodies`, `headers`, `links`, `callbacks`, and `pathItems`
+  - Aligns OpenAPI 3.2 operation/path support: path item `$ref`, `query` operation, and `additionalOperations`
+  - Expands media type and streaming support: Media Type `itemSchema`, `description`, `itemEncoding`, `prefixEncoding`, and Server-Sent Events / typed streaming payload modeling
+  - Adds other OpenAPI 3.2 fixed fields: Tag `summary`, `parent`, and `kind`; Server `name`; XML `nodeType`; Response `summary`; Example `dataValue` and `serializedValue`; Parameter location `querystring`; Parameter style `cookie`; OAuth2 `deviceAuthorization` and `oauth2MetadataUrl`; `deprecated` on security schemes
+* Correct Link Object serialization to use OpenAPI camelCase fixed fields: `operationId`, `operationRef`, and `requestBody` (https://github.com/juhaku/utoipa/pull/1555)
+* Add `bigdecimal` and `bigdecimal_float` feature support for `BigDecimal` type (https://github.com/juhaku/utoipa/pull/1487)
+* Add support for `title` on `RefBuilder` (https://github.com/juhaku/utoipa/pull/1380)
+* Add support for `default` on `RefBuilder` (https://github.com/juhaku/utoipa/pull/1380)
 
 ### Changed
 
+* Removed support for expression ignore in `ToSchema` and `IntoParams` (https://github.com/juhaku/utoipa/pull/1619)
+* Upgrade to Rust MSRV to 1.88 (https://github.com/juhaku/utoipa/pull/1526)
+* **Breaking**: Removed `serde_norway` dependency. The `yaml` feature now uses `yaml_serde` and `OpenApi::to_yaml` returns `yaml_serde::Error` (https://github.com/juhaku/utoipa/issues/1565)
+
+## 5.5.0 - May 5 2026
+
+### Added
+
+* Add support for jiff v0.2 `Timestamp` (https://github.com/juhaku/utoipa/pull/1416)
+
+## 5.4.0 - Jun 16 2025
+
+### Added
+
+* Add support for jiff v0.2 (https://github.com/juhaku/utoipa/pull/1332)
+
+### Changed
+
+* Enhance ToSchema and ComposeSchema implementations for HashMap and HashSet to support custom hashers (https://github.com/juhaku/utoipa/pull/1319) 
 * Replaced `serde_yaml` with `serde_norway` (https://github.com/juhaku/utoipa/pull/1311)
 
 ## 5.3.1 - Jan 6 2025
@@ -492,7 +526,7 @@ Migration guide: https://github.com/juhaku/utoipa/discussions/456
 * Add derive info support for derive OpenApi (https://github.com/juhaku/utoipa/pull/400)
 * Add `merge` functionality for `OpenApi` (https://github.com/juhaku/utoipa/pull/397)
 * Add derive servers attribute for OpenApi (https://github.com/juhaku/utoipa/pull/395)
-* Add support for unit sructs (https://github.com/juhaku/utoipa/pull/392)
+* Add support for unit structs (https://github.com/juhaku/utoipa/pull/392)
 * Add support for `schema_with` custom fn reference (https://github.com/juhaku/utoipa/pull/390)
 * Add support for multiple serde definitions (https://github.com/juhaku/utoipa/pull/389)
 * Add support for tuple Path parameters for axum (https://github.com/juhaku/utoipa/pull/388)
@@ -541,7 +575,7 @@ Migration guide: https://github.com/juhaku/utoipa/discussions/456
 * Use BTreeMap for responses of components to make it fixed order (https://github.com/juhaku/utoipa/pull/380)
 * Chore make `serde_json` mandatory dependency (https://github.com/juhaku/utoipa/pull/378)
 * Feature http status codes (https://github.com/juhaku/utoipa/pull/376)
-* Refactor some path derive with `IntoParmas` tests
+* Refactor some path derive with `IntoParams` tests
 * Update utoipa-swagger-ui install example
 * Chore refine description attribute (https://github.com/juhaku/utoipa/pull/373)
 * Update swagger-ui dependencies versions

@@ -5,7 +5,9 @@ use quote::{quote, ToTokens};
 use syn::parse::ParseStream;
 
 use crate::{
-    as_tokens_or_diagnostics, schema_type::SchemaType, Diagnostics, OptionExt, ToTokensDiagnostics,
+    schema_type::SchemaType,
+    token_stream::{as_tokens_or_diagnostics, Diagnostics, ToTokensDiagnostics},
+    OptionExt,
 };
 
 use self::validators::{AboveZeroF64, AboveZeroUsize, IsNumber, IsString, IsVec, ValidatorChain};
@@ -116,6 +118,7 @@ pub enum Feature {
     MinItems(validation::MinItems),
     MaxProperties(validation::MaxProperties),
     MinProperties(validation::MinProperties),
+    Extensions(attributes::Extensions),
 }
 
 impl Feature {
@@ -175,8 +178,8 @@ impl ToTokensDiagnostics for Feature {
             Feature::Examples(examples) => quote! { .examples(#examples) },
             Feature::XmlAttr(xml) => quote! { .xml(Some(#xml)) },
             Feature::Format(format) => quote! { .format(Some(#format)) },
-            Feature::WriteOnly(write_only) => quote! { .write_only(Some(#write_only)) },
-            Feature::ReadOnly(read_only) => quote! { .read_only(Some(#read_only)) },
+            Feature::WriteOnly(write_only) => quote! { .write_only(#write_only) },
+            Feature::ReadOnly(read_only) => quote! { .read_only(#read_only) },
             Feature::Title(title) => quote! { .title(Some(#title)) },
             Feature::Nullable(_nullable) => return Err(Diagnostics::new("Nullable does not support `ToTokens`")),
             Feature::Rename(rename) => rename.to_token_stream(),
@@ -204,7 +207,7 @@ impl ToTokensDiagnostics for Feature {
                 quote! { .max_properties(Some(#max_properties)) }
             }
             Feature::MinProperties(min_properties) => {
-                quote! { .max_properties(Some(#min_properties)) }
+                quote! { .min_properties(Some(#min_properties)) }
             }
             Feature::SchemaWith(schema_with) => schema_with.to_token_stream(),
             Feature::Description(description) => quote! { .description(Some(#description)) },
@@ -243,6 +246,7 @@ impl ToTokensDiagnostics for Feature {
                 quote! { .#name(#required) }
             }
             Feature::Ignore(_) => return Err(Diagnostics::new("Ignore does not support `ToTokens`")),
+            Feature::Extensions(extensions) => quote! { .extensions(Some(#extensions)) },
         };
 
         tokens.extend(feature);
@@ -306,6 +310,7 @@ impl Display for Feature {
             Feature::Bound(bound) => bound.fmt(f),
             Feature::Ignore(ignore) => ignore.fmt(f),
             Feature::NoRecursion(no_recursion) => no_recursion.fmt(f),
+            Feature::Extensions(extensions) => extensions.fmt(f),
         }
     }
 }
@@ -357,6 +362,7 @@ impl Validatable for Feature {
             Feature::Bound(bound) => bound.is_validatable(),
             Feature::Ignore(ignore) => ignore.is_validatable(),
             Feature::NoRecursion(no_recursion) => no_recursion.is_validatable(),
+            Feature::Extensions(extensions) => extensions.is_validatable(),
         }
     }
 }
@@ -417,7 +423,8 @@ is_validatable! {
     validation::MaxItems = true,
     validation::MinItems = true,
     validation::MaxProperties,
-    validation::MinProperties
+    validation::MinProperties,
+    attributes::Extensions
 }
 
 macro_rules! parse_features {

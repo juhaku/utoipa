@@ -1,7 +1,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 #![cfg_attr(doc_cfg, feature(doc_cfg))]
-//! This crate works as a bridge between [utoipa](https://docs.rs/utoipa/latest/utoipa/) and [RapiDoc](https://rapidocweb.com/) OpenAPI visualizer.
+//! This crate works as a bridge between [utoipa](https://docs.rs/utoipa/latest/utoipa/) and [RapiDoc](https://rapidocui.com/) OpenAPI visualizer.
 //!
 //! Utoipa-rapidoc provides simple mechanism to transform OpenAPI spec resource to a servable HTML
 //! file which can be served via [predefined framework integration][Self#examples] or used
@@ -20,13 +20,13 @@
 //! Use RapiDoc only without any boiler plate implementation.
 //! ```toml
 //! [dependencies]
-//! utoipa-rapidoc = "6"
+//! utoipa-rapidoc = "7"
 //! ```
 //!
 //! Enable actix-web integration with RapiDoc.
 //! ```toml
 //! [dependencies]
-//! utoipa-rapidoc = { version = "6", features = ["actix-web"] }
+//! utoipa-rapidoc = { version = "7", features = ["actix-web"] }
 //! ```
 //!
 //! # Using standalone
@@ -134,9 +134,9 @@
 //! # }
 //! ```
 //!
-//! [rapidoc_api]: <https://rapidocweb.com/api.html>
+//! [rapidoc_api]: <https://rapidocui.com/docs/rapidoc/reference/>
 //! [examples]: <https://github.com/juhaku/utoipa/tree/master/examples>
-//! [rapidoc_quickstart]: <https://rapidocweb.com/quickstart.html>
+//! [rapidoc_quickstart]: <https://rapidocui.com/docs/rapidoc/get-started/quickstart/>
 
 use std::borrow::Cow;
 
@@ -148,7 +148,7 @@ const DEFAULT_HTML: &str = include_str!("../res/rapidoc.html");
 /// in standalone fashion by calling [`RapiDoc::to_html`] within custom HTTP handler handles
 /// serving the [RapiDoc][rapidoc] UI. See more at [running standalone][standalone]
 ///
-/// [rapidoc]: <https://rapidocweb.com>
+/// [rapidoc]: <https://rapidocui.com>
 /// [standalone]: index.html#using-standalone
 #[non_exhaustive]
 pub struct RapiDoc {
@@ -264,7 +264,7 @@ impl RapiDoc {
     /// Override the [default HTML template][rapidoc_quickstart] with new one. See
     /// [customization] for more details.
     ///
-    /// [rapidoc_quickstart]: <https://rapidocweb.com/quickstart.html>
+    /// [rapidoc_quickstart]: <https://rapidocui.com/docs/rapidoc/get-started/quickstart/>
     /// [customization]: index.html#customization
     pub fn custom_html<H: Into<Cow<'static, str>>>(mut self, html: H) -> Self {
         self.html = html.into();
@@ -299,7 +299,7 @@ impl RapiDoc {
     ///
     /// See more details in [customization][customization].
     ///
-    /// [rapidoc_quickstart]: <https://rapidocweb.com/quickstart.html>
+    /// [rapidoc_quickstart]: <https://rapidocui.com/docs/rapidoc/get-started/quickstart/>
     /// [customization]: index.html#customization
     pub fn to_html(&self) -> String {
         self.html.replace("$specUrl", self.spec_url.as_ref())
