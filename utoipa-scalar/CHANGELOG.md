@@ -1,5 +1,11 @@
 # Changelog - utoipa-scalar
 
+## Unreleased
+
+### Changed
+
+* Remove the `time` version upper bound so applications can resolve newer `time` 0.3.x releases (https://github.com/juhaku/utoipa/issues/1658)
+
 ## 0.4.0 - Sep 23 2025
 
 ### Added

@@ -1,5 +1,11 @@
 # Changelog - utoipa-rapidoc
 
+## Unreleased
+
+### Changed
+
+* Remove the `time` version upper bound so applications can resolve newer `time` 0.3.x releases (https://github.com/juhaku/utoipa/issues/1658)
+
 ## 7.0.0 - Sep 23 2025
 
 * Update utoipa to version 6.0.0

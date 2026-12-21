@@ -1,5 +1,11 @@
 # Changelog - utoipa-swagger-ui
 
+## Unreleased
+
+### Changed
+
+* Remove the `time` version upper bound so applications can resolve newer `time` 0.3.x releases (https://github.com/juhaku/utoipa/issues/1658)
+
 ## 10.0.2 - Oct 20 2026
 
 ### Changed
