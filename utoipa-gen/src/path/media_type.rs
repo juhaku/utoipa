@@ -10,7 +10,7 @@ use syn::{Error, Generics, Ident, Token, Type};
 
 use crate::component::features::attributes::{Extensions, Inline};
 use crate::component::features::Feature;
-use crate::component::{ComponentSchema, ComponentSchemaProps, Container, TypeTree, ValueType};
+use crate::component::{ComponentSchema, ComponentSchemaProps, Container, TypeTree};
 use crate::ext::ExtSchema;
 use crate::{
     parse_utils,
@@ -352,14 +352,12 @@ impl ToTokensDiagnostics for DefaultSchema<'_> {
 
 impl<'a> MediaTypePathExt<'a> for TypeTree<'a> {
     fn get_component_schema(&self) -> Result<Option<ComponentSchema>, Diagnostics> {
-        let generics = &if matches!(self.value_type, ValueType::Tuple) {
-            Generics::default()
-        } else {
-            self.get_path_generics()?
-        };
-
         let component_schema = ComponentSchema::new(ComponentSchemaProps {
-            container: &Container { generics },
+            container: &Container {
+                // The type is concrete, there are no generic parameters in scope. Its generic
+                // arguments must not be treated as such.
+                generics: &Generics::default(),
+            },
             type_tree: self,
             description: None,
             // get the actual schema, not the reference

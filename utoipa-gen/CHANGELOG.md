@@ -16,6 +16,7 @@
 * Mark `Option` fields with `deserialize_with` or `with` and no `default` as required (https://github.com/juhaku/utoipa/pull/1627)
 * Drop the `uuid` version upper bound so downstream users can pick newer `uuid` releases (https://github.com/juhaku/utoipa/issues/1655)
 * Deny additional properties on struct variants of `deny_unknown_fields` enums (https://github.com/juhaku/utoipa/pull/1631)
+* Fix compile error when a path body has a generic type as a generic argument, e.g. `Vec<Wrapper<T>>` (https://github.com/juhaku/utoipa/issues/1265)
 
 ## 6.0.1 - Sep 23 2026
 
