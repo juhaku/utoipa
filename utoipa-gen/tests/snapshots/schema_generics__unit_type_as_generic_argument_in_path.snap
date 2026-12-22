@@ -1,0 +1,55 @@
+---
+source: utoipa-gen/tests/schema_generics.rs
+expression: doc
+---
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "title",
+    "version": "version"
+  },
+  "paths": {
+    "/unit_type": {
+      "post": {
+        "tags": [],
+        "operationId": "unit_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wrapper_TupleUnit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wrapper_TupleUnit"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Wrapper_TupleUnit": {
+        "type": "object",
+        "required": [
+          "inner"
+        ],
+        "properties": {
+          "inner": {
+            "default": null
+          }
+        }
+      }
+    }
+  }
+}

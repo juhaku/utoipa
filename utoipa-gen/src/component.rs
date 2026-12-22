@@ -125,6 +125,11 @@ impl SynPathExt for &Path {
                                 alias_type.as_ref().map(TypeTree::from_type).transpose()?;
                             let type_tree = alias_type_tree.unwrap_or(type_tree);
 
+                            if type_tree.is_unit() {
+                                args.push(GenericArgument::Type(syn::parse_quote!(())));
+                                return Ok(args);
+                            }
+
                             let path = type_tree
                                 .path
                                 .as_ref()
@@ -478,6 +483,28 @@ impl TypeTree<'_> {
     /// Check whether the [`TypeTree`]'s `generic_type` is [`GenericType::Map`]
     pub fn is_map(&self) -> bool {
         matches!(self.generic_type, Some(GenericType::Map))
+    }
+
+    /// Check whether the [`TypeTree`] is the unit type `()`. It is the only type with neither a path
+    /// nor children.
+    fn is_unit(&self) -> bool {
+        self.path.is_none() && self.children.is_none()
+    }
+
+    /// Get the type of a generic argument with its path rewritten, see [`SynPathExt::rewrite_path`].
+    /// The unit type `()` has no path and is returned as is.
+    fn rewrite_generic_argument(&self) -> Result<Type, Diagnostics> {
+        if self.is_unit() {
+            return Ok(syn::parse_quote!(()));
+        }
+
+        let path = self
+            .path
+            .as_deref()
+            .expect("generic argument TypeTree must have a path")
+            .rewrite_path()?;
+
+        Ok(syn::parse_quote!(#path))
     }
 
     /// Get [`syn::Generics`] for current [`TypeTree`]'s [`syn::Path`].
@@ -1441,11 +1468,7 @@ impl ComponentSchema {
         let children = children
             .into_iter()
             .map(|type_tree| {
-                let name = type_tree
-                    .path
-                    .as_deref()
-                    .expect("Generic ValueType::Object must have path");
-                let rewritten_name = name.rewrite_path()?;
+                let rewritten_name = type_tree.rewrite_generic_argument()?;
 
                 if let Some(children) = &type_tree.children {
                     let children_name = Self::compose_name(Self::filter_const_generics(children, generics), generics)?;
@@ -1468,11 +1491,7 @@ impl ComponentSchema {
         <I as std::iter::IntoIterator>::IntoIter: 'v,
     {
         let iter = children.into_iter().map(|child| {
-            let path = child
-                .path
-                .as_deref()
-                .expect("inline TypeTree ValueType::Object must have child path if generic");
-            let rewritten_path = path.rewrite_path()?;
+            let rewritten_path = child.rewrite_generic_argument()?;
             if let Some(children) = &child.children {
                 let items = Self::compose_generics(Self::filter_const_generics(children, generics), generics)?.collect::<Array<_>>();
                 Ok(quote! { <#rewritten_path as utoipa::__dev::ComposeSchema>::compose(#items.to_vec()) })
@@ -1493,6 +1512,10 @@ impl ComponentSchema {
         <I as std::iter::IntoIterator>::IntoIter: 'v,
     {
         children.into_iter().filter(|type_tree| {
+            if type_tree.is_unit() {
+                return true;
+            }
+
             let path = type_tree
                 .path
                 .as_deref()
