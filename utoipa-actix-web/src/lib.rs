@@ -48,6 +48,7 @@ use core::fmt;
 use std::future::Future;
 
 use actix_service::{IntoServiceFactory, ServiceFactory};
+use actix_web::body::MessageBody;
 use actix_web::dev::{HttpServiceFactory, ServiceRequest, ServiceResponse};
 use actix_web::Error;
 use utoipa::openapi::PathItem;
@@ -303,6 +304,28 @@ where
         Self(self.0.external_resource(name, url), self.1)
     }
 
+    /// Passthrough implementation for [`actix_web::App::wrap_fn`].
+    pub fn wrap_fn<F, R, B>(
+        self,
+        mw: F,
+    ) -> UtoipaApp<
+        impl ServiceFactory<
+            ServiceRequest,
+            Config = (),
+            Response = ServiceResponse<B>,
+            Error = Error,
+            InitError = (),
+        >,
+    >
+    where
+        F: Fn(ServiceRequest, &T::Service) -> R + Clone + 'static,
+        R: Future<Output = Result<ServiceResponse<B>, Error>>,
+        B: MessageBody,
+    {
+        let app = self.0.wrap_fn(mw);
+        UtoipaApp(app, self.1)
+    }
+
     /// Convenience method to add custom configuration to [`actix_web::App`] that is not directly
     /// exposed via [`UtoipaApp`]. This could for example be adding middlewares.
     ///
@@ -364,7 +387,7 @@ mod tests {
 
     use actix_service::Service;
     use actix_web::guard::{Get, Guard};
-    use actix_web::http::header::{HeaderValue, CONTENT_TYPE};
+    use actix_web::http::header::{HeaderName, HeaderValue, CONTENT_TYPE};
     use actix_web::web::{self, Data};
     use actix_web::{get, App, HttpRequest, HttpResponse};
     use utoipa::ToSchema;
@@ -482,5 +505,49 @@ mod tests {
 
         let expected = include_str!("../testdata/app_generated_openapi");
         assert_eq!(json.trim(), expected.trim());
+    }
+
+    #[actix_web::test]
+    async fn test_app_and_scope_wrap_fn() {
+        let (app, api) = App::new()
+            .into_utoipa_app()
+            .wrap_fn(|req, srv| {
+                let fut = srv.call(req);
+                async {
+                    let mut res = fut.await?;
+                    res.headers_mut().insert(
+                        HeaderName::from_static("x-app"),
+                        HeaderValue::from_static("app"),
+                    );
+                    Ok(res)
+                }
+            })
+            .service(
+                scope::scope("/api")
+                    .wrap_fn(|req, srv| {
+                        let fut = srv.call(req);
+                        async {
+                            let mut res = fut.await?;
+                            res.headers_mut().insert(
+                                HeaderName::from_static("x-scope"),
+                                HeaderValue::from_static("scope"),
+                            );
+                            Ok(res)
+                        }
+                    })
+                    .service(handler),
+            )
+            .split_for_parts();
+
+        assert!(api.paths.paths.contains_key("/api/handler"));
+
+        let app = actix_web::test::init_service(app).await;
+        let req = actix_web::test::TestRequest::get()
+            .uri("/api/handler")
+            .to_request();
+        let res = actix_web::test::call_service(&app, req).await;
+
+        assert_eq!(res.headers().get("x-app").unwrap(), "app");
+        assert_eq!(res.headers().get("x-scope").unwrap(), "scope");
     }
 }

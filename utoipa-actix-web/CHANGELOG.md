@@ -1,5 +1,11 @@
 # Changelog - utoipa-actix-web
 
+## Unreleased
+
+### Added
+
+* Add passthrough for `UtoipaApp::wrap_fn` and `Scope::wrap_fn` (https://github.com/juhaku/utoipa/issues/1525)
+
 ## 0.2 - Sep 23 2026
 
 ### Changed
