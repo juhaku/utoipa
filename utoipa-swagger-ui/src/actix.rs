@@ -51,7 +51,7 @@ impl HttpServiceFactory for SwaggerUi {
                         base64::prelude::BASE64_STANDARD.encode(format!("{username}:{password}"))
                     );
                     if let Some(auth_header) = req.headers().get("Authorization") {
-                        if auth_header.to_str().unwrap() == encoded_credentials {
+                        if auth_header == encoded_credentials.as_str() {
                             return srv.call(req);
                         }
                     }
@@ -128,6 +128,15 @@ mod tests {
 
         let app = test::init_service(App::new().service(swagger_ui)).await;
         let req = test::TestRequest::get().uri("/swagger-ui/").to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+        let req = test::TestRequest::get()
+            .uri("/swagger-ui/")
+            .insert_header((
+                "Authorization",
+                header::HeaderValue::from_bytes(b"Basic \xff").unwrap(),
+            ))
+            .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
         let encoded_credentials = BASE64_STANDARD.encode("admin:password");
