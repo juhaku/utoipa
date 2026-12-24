@@ -38,7 +38,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: actions/cache@v3
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/bin/
@@ -130,7 +130,7 @@ jobs:
           toolchain: 1.88
           components: clippy, rustfmt
 
-      - uses: actions/cache@v3
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/bin/
