@@ -78,7 +78,7 @@ jobs:
       - name: Create release
         id: create_release
         if: ${{ steps.existing_release.outputs.is_new == 'true' }}
-        uses: softprops/action-gh-release@v2.0.4
+        uses: softprops/action-gh-release@v3.1.0
         with:
           tag_name: ${{ matrix.crate }}-${{ steps.release_info.outputs.version }}
           name: ${{ matrix.crate }}-${{ steps.release_info.outputs.version }}
