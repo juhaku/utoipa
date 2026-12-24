@@ -5,6 +5,7 @@
 ### Changed
 
 * Disable default features on the optional `actix-web` dependency so applications can choose which Actix Web features to enable (https://github.com/juhaku/utoipa/pull/1669)
+* Remove the `time` version upper bound so applications can resolve newer `time` 0.3.x releases (https://github.com/juhaku/utoipa/issues/1658)
 
 ## 7.0.0 - Sep 23 2025
 

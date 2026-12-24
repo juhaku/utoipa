@@ -17,11 +17,12 @@ members = [
     "utoipa-actix-web",
 ]
 
-# cookie 0.18.1 (via rocket_http) does not compile against time 0.3.52+
-# (Parsable::parse gained a defaults argument). Cap until cookie releases a fix.
-# Keeps `just test` / fresh resolves working without committing Cargo.lock.
+# time 0.3.52 changed `Parsable::parse` to take a defaults argument, which broke
+# cookie 0.18.1 (via rocket_http). time 0.3.53 restored the one-argument call and
+# cookie 0.18.2+ no longer needs it, so the upper bound is gone. Keeps `just test`
+# / fresh resolves working without committing Cargo.lock.
 [workspace.dependencies]
-time = { version = ">=0.3, <0.3.52" }
+time = { version = "0.3" }
 uuid = { version = "1", features = ["serde"] }
 
 [workspace.lints.rust]
