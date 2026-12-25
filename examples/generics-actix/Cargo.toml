@@ -13,6 +13,8 @@ authors = [
 [dependencies]
 # cookie (actix/rocket) does not build with time 0.3.52+; drop when cookie is fixed
 time = { version = ">=0.3, <0.3.52" }
+# tokio 1.55+ (via actix) pulls parking_lot 0.13, which needs rustc 1.95; drop when MSRV allows
+tokio = { version = ">=1, <1.55" }
 actix-web = "4"
 env_logger = "0.10.0"
 geo-types = { version = "0.7", features = ["serde"] }
