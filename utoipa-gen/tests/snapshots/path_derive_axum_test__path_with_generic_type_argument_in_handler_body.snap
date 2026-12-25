@@ -1,0 +1,17 @@
+---
+source: utoipa-gen/tests/path_derive_axum_test.rs
+expression: "doc.pointer(\"/paths/~1items/post/requestBody\").expect(\"post_items should have a request body\")"
+---
+{
+  "content": {
+    "application/json": {
+      "schema": {
+        "items": {
+          "$ref": "#/components/schemas/Wrapper_Item"
+        },
+        "type": "array"
+      }
+    }
+  },
+  "required": true
+}
