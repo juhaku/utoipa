@@ -995,6 +995,62 @@ fn derive_mixed_enum_deprecated_variants() {
 
     assert_json_snapshot!(value);
 }
+
+#[test]
+fn derive_mixed_enum_deprecated() {
+    #![allow(deprecated)]
+
+    let value: Value = api_doc! {
+        #[derive(Serialize)]
+        #[deprecated]
+        enum Bar {
+            UnitValue,
+            NamedFields {
+                points: [f64; 1],
+            },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_mixed_enum_schema_deprecated() {
+    let value: Value = api_doc! {
+        #[derive(Serialize)]
+        #[schema(deprecated)]
+        enum Bar {
+            UnitValue,
+            NamedFields {
+                points: [f64; 1],
+            },
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
+fn derive_internally_tagged_enum_deprecated_reference_variant() {
+    #![allow(deprecated)]
+
+    #[derive(Serialize, ToSchema)]
+    struct Foo {
+        name: String,
+    }
+
+    let value: Value = api_doc! {
+        #[derive(Serialize)]
+        #[serde(tag = "type")]
+        enum Bar {
+            #[deprecated]
+            Foo(Foo),
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
 #[test]
 fn derive_mixed_enum_title() {
     #[derive(Serialize, ToSchema)]

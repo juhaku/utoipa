@@ -12,6 +12,7 @@ to look into changes introduced to **`utoipa-gen`**.
 ### Fixed
 
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
+* Add `deprecated` to `OneOf`, `AllOf` and `AnyOf` schemas (https://github.com/juhaku/utoipa/pull/1678)
 
 ## 6.0.0 - Sep 23 2026
 

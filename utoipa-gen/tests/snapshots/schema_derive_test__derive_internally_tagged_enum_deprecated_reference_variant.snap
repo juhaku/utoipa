@@ -1,0 +1,30 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "oneOf": [
+    {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Foo"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "Foo"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      ],
+      "deprecated": true
+    }
+  ]
+}
