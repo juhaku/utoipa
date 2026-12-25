@@ -1,0 +1,96 @@
+---
+source: utoipa-gen/tests/schema_generics.rs
+expression: "<Type as PartialSchema>::schema()"
+---
+{
+  "type": "object",
+  "required": [
+    "single",
+    "pair",
+    "with_unit",
+    "with_generic_unit"
+  ],
+  "properties": {
+    "optional": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": false,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "format": "int32"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "pair": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": false,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "single": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": false,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "format": "int32"
+          }
+        ]
+      }
+    },
+    "with_generic_unit": {
+      "type": "array",
+      "items": false,
+      "prefixItems": [
+        {
+          "type": "object",
+          "required": [
+            "inner"
+          ],
+          "properties": {
+            "inner": {
+              "default": null
+            }
+          }
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "with_unit": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": false,
+        "prefixItems": [
+          {
+            "default": null
+          },
+          {
+            "type": "integer",
+            "format": "int32"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ to look into changes introduced to **`utoipa-gen`**.
 ### Fixed
 
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
+* Support the unit type `()` as a generic argument, e.g. `Wrapper<()>` (https://github.com/juhaku/utoipa/pull/1680)
 
 ## 6.0.0 - Sep 23 2026
 

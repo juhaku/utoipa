@@ -486,12 +486,6 @@ impl<T: ToSchema> From<T> for openapi::RefOr<openapi::schema::Schema> {
 /// [`openapi::schema::Schema`] for the type.
 pub type TupleUnit = ();
 
-impl PartialSchema for TupleUnit {
-    fn schema() -> openapi::RefOr<openapi::schema::Schema> {
-        openapi::schema::empty().into()
-    }
-}
-
 impl ToSchema for TupleUnit {
     fn name() -> Cow<'static, str> {
         Cow::Borrowed("TupleUnit")
@@ -1376,6 +1370,14 @@ pub mod __dev {
             schemas: Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>,
         ) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
             str::compose(schemas)
+        }
+    }
+
+    impl ComposeSchema for () {
+        fn compose(
+            _: Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>,
+        ) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+            utoipa::openapi::schema::empty().into()
         }
     }
 
