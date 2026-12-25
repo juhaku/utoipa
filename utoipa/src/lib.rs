@@ -379,6 +379,14 @@ pub trait OpenApi {
 /// }
 /// ```
 pub trait ToSchema: PartialSchema {
+    /// Whether this schema should always be inlined where referenced instead of emitting a `$ref`
+    /// to `#/components/schemas/...`.
+    ///
+    /// Defaults to `false`. When deriving [`ToSchema`], set this automatically by placing
+    /// `#[schema(inline)]` on the container type itself (struct or enum), or override it directly
+    /// in manual [`ToSchema`] implementations.
+    const INLINE: bool = false;
+
     /// Return name of the schema.
     ///
     /// Name is used by referencing objects to point to this schema object returned with
@@ -1272,6 +1280,42 @@ pub mod __dev {
     use utoipa_gen::schema;
 
     use crate::{utoipa, OpenApi, PartialSchema};
+
+    /// Merges field-level metadata from an auxiliary `Object` (carrying `description`, `title`,
+    /// `default`, `read_only`, `write_only`) onto an inlined schema. When the inlined schema is
+    /// already a [`Schema::Object`], metadata fields are merged directly so primitive/object
+    /// schemas stay flat; otherwise it falls back to an `allOf` wrapper.
+    pub fn merge_inline_schema(
+        inlined: utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>,
+        metadata: utoipa::openapi::schema::Object,
+    ) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+        match inlined {
+            utoipa::openapi::RefOr::T(utoipa::openapi::schema::Schema::Object(mut obj)) => {
+                if metadata.description.is_some() {
+                    obj.description = metadata.description;
+                }
+                if metadata.title.is_some() {
+                    obj.title = metadata.title;
+                }
+                if metadata.default.is_some() {
+                    obj.default = metadata.default;
+                }
+                if metadata.read_only.is_some() {
+                    obj.read_only = metadata.read_only;
+                }
+                if metadata.write_only.is_some() {
+                    obj.write_only = metadata.write_only;
+                }
+                utoipa::openapi::RefOr::T(utoipa::openapi::schema::Schema::Object(obj))
+            }
+            other => utoipa::openapi::RefOr::T(utoipa::openapi::schema::Schema::AllOf(
+                utoipa::openapi::schema::AllOfBuilder::new()
+                    .item(other)
+                    .item(metadata)
+                    .build(),
+            )),
+        }
+    }
 
     pub trait PathConfig {
         fn path() -> String;

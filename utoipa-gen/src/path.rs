@@ -489,20 +489,46 @@ impl<'p> ToTokensDiagnostics for Path<'p> {
                 let references = &reference.references;
 
                 #[cfg(feature = "config")]
-                let should_collect_schema = (matches!(
+                let collect_all = matches!(
                     crate::CONFIG.schema_collect,
-                    utoipa_config::SchemaCollect::NonInlined
-                ) && !is_inline)
-                    || matches!(
-                        crate::CONFIG.schema_collect,
-                        utoipa_config::SchemaCollect::All
-                    );
+                    utoipa_config::SchemaCollect::All
+                );
                 #[cfg(not(feature = "config"))]
-                let should_collect_schema = !is_inline;
-                if should_collect_schema {
-                    schemas.extend(quote!( schemas.push((#name, #tokens)); ));
+                let collect_all = false;
+
+                let push_stmt = if collect_all {
+                    Some(quote!( schemas.push((#name, #tokens)); ))
+                } else if is_inline {
+                    None
+                } else if let Some(inline_check) = &reference.inline_check {
+                    Some(quote!(
+                        if !(#inline_check) {
+                            schemas.push((#name, #tokens));
+                        }
+                    ))
+                } else {
+                    Some(quote!( schemas.push((#name, #tokens)); ))
+                };
+
+                if let Some(collect_if) = &reference.collect_if {
+                    if let Some(push_stmt) = push_stmt {
+                        schemas.extend(quote!(
+                            if #collect_if {
+                                #push_stmt
+                            }
+                        ));
+                    }
+                    schemas.extend(quote!(
+                        if #collect_if {
+                            #references;
+                        }
+                    ));
+                } else {
+                    if let Some(push_stmt) = push_stmt {
+                        schemas.extend(push_stmt);
+                    }
+                    schemas.extend(quote!( #references; ));
                 }
-                schemas.extend(quote!( #references; ));
             }
 
             schemas

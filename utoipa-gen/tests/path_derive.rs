@@ -2227,3 +2227,58 @@ fn derive_lifetime_generic_request_body_compiles() {
     let _ = serde_json::to_value(__path_test_const_generic::operation())
         .expect("Operation is JSON serializable");
 }
+
+#[test]
+fn derive_path_with_container_inline_schema() {
+    #![allow(dead_code)]
+
+    #[derive(ToSchema)]
+    #[schema(inline)]
+    struct SecretToken(String);
+
+    #[derive(ToSchema)]
+    struct AuthResponse {
+        token: SecretToken,
+    }
+
+    #[utoipa::path(
+        post,
+        path = "/auth",
+        request_body = SecretToken,
+        responses(
+            (status = 200, description = "ok", body = AuthResponse)
+        ),
+    )]
+    async fn authenticate(_token: SecretToken) {}
+
+    use utoipa::OpenApi;
+    #[derive(OpenApi)]
+    #[openapi(paths(authenticate))]
+    struct ApiDoc;
+
+    let doc = serde_json::to_value(ApiDoc::openapi()).unwrap();
+
+    let request_schema = doc
+        .pointer("/paths/~1auth/post/requestBody/content/application~1json/schema")
+        .expect("request body schema must exist");
+    assert_eq!(request_schema, &serde_json::json!({ "type": "string" }));
+
+    let schemas = doc
+        .pointer("/components/schemas")
+        .and_then(|v| v.as_object())
+        .expect("components.schemas must exist");
+    assert!(
+        !schemas.contains_key("SecretToken"),
+        "container-inlined SecretToken must not appear in components.schemas: {schemas:?}"
+    );
+    assert_eq!(
+        schemas.get("AuthResponse"),
+        Some(&serde_json::json!({
+            "type": "object",
+            "required": ["token"],
+            "properties": {
+                "token": { "type": "string" }
+            }
+        }))
+    );
+}

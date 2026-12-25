@@ -39,7 +39,8 @@ impl Parse for NamedFieldStructFeatures {
             Deprecated,
             Description,
             Bound,
-            NoRecursion
+            NoRecursion,
+            Inline
         )))
     }
 }
@@ -65,6 +66,7 @@ impl Parse for UnnamedFieldStructFeatures {
             ContentMediaType,
             Bound,
             NoRecursion,
+            Inline,
             MultipleOf,
             Maximum,
             Minimum,
@@ -94,7 +96,8 @@ impl Parse for EnumFeatures {
             As,
             Deprecated,
             Description,
-            Bound
+            Bound,
+            Inline
         )))
     }
 }
@@ -115,7 +118,8 @@ impl Parse for MixedEnumFeatures {
             Deprecated,
             Description,
             Discriminator,
-            NoRecursion
+            NoRecursion,
+            Inline
         )))
     }
 }

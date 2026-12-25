@@ -11,7 +11,7 @@ use crate::{
     component::features::attributes::{Rename, Title, ValueType},
     doc_comment::CommentAttributes,
     token_stream::{as_tokens_or_diagnostics, quote_diagnostics, ToTokensDiagnostics},
-    Array, AttributesExt, Diagnostics, OptionExt,
+    AttributesExt, Diagnostics, OptionExt,
 };
 
 use self::{
@@ -83,33 +83,61 @@ impl ToTokensDiagnostics for Schema<'_> {
             .filter(|schema_reference| !schema_reference.no_recursion)
             .partition(|schema_reference| schema_reference.is_partial());
 
-        struct SchemaRef<'a>(&'a TokenStream, &'a TokenStream, &'a TokenStream, bool);
-        impl ToTokens for SchemaRef<'_> {
-            fn to_tokens(&self, tokens: &mut TokenStream) {
-                let SchemaRef(name, ref_tokens, ..) = self;
-                tokens.extend(quote! {  (#name, #ref_tokens) });
+        let collect_all_schemas = {
+            #[cfg(feature = "config")]
+            {
+                matches!(
+                    crate::CONFIG.schema_collect,
+                    utoipa_config::SchemaCollect::All
+                )
+            }
+            #[cfg(not(feature = "config"))]
+            {
+                false
+            }
+        };
+
+        let mut schema_ref_pushes = TokenStream::new();
+        let mut references = TokenStream::new();
+        for schema_reference in &schema_references {
+            let name = &schema_reference.name;
+            let ref_tokens = &schema_reference.tokens;
+            let ref_schemas = &schema_reference.references;
+
+            let push_stmt = if collect_all_schemas {
+                Some(quote! { schemas.push((#name, #ref_tokens)); })
+            } else if schema_reference.is_inline {
+                None
+            } else if let Some(inline_check) = &schema_reference.inline_check {
+                Some(quote! {
+                    if !(#inline_check) {
+                        schemas.push((#name, #ref_tokens));
+                    }
+                })
+            } else {
+                Some(quote! { schemas.push((#name, #ref_tokens)); })
+            };
+
+            if let Some(collect_if) = &schema_reference.collect_if {
+                if let Some(push_stmt) = push_stmt {
+                    schema_ref_pushes.extend(quote! {
+                        if #collect_if {
+                            #push_stmt
+                        }
+                    });
+                }
+                references.extend(quote! {
+                    if #collect_if {
+                        #ref_schemas;
+                    }
+                });
+            } else {
+                if let Some(push_stmt) = push_stmt {
+                    schema_ref_pushes.extend(push_stmt);
+                }
+                references.extend(quote! { #ref_schemas; });
             }
         }
-        let schema_refs = schema_references
-            .iter()
-            .map(|schema_reference| {
-                SchemaRef(
-                    &schema_reference.name,
-                    &schema_reference.tokens,
-                    &schema_reference.references,
-                    schema_reference.is_inline,
-                )
-            })
-            .collect::<Array<SchemaRef>>();
-
-        let references = schema_refs.iter().fold(
-            TokenStream::new(),
-            |mut tokens, SchemaRef(_, _, references, _)| {
-                tokens.extend(quote!( #references; ));
-
-                tokens
-            },
-        );
         let generic_references = generic_references
             .into_iter()
             .map(|schema_reference| {
@@ -118,30 +146,14 @@ impl ToTokensDiagnostics for Schema<'_> {
             })
             .collect::<TokenStream>();
 
-        let schema_refs = schema_refs
-            .iter()
-            .filter(|SchemaRef(_, _, _, is_inline)| {
-                #[cfg(feature = "config")]
-                {
-                    (matches!(
-                        crate::CONFIG.schema_collect,
-                        utoipa_config::SchemaCollect::NonInlined
-                    ) && !is_inline)
-                        || matches!(
-                            crate::CONFIG.schema_collect,
-                            utoipa_config::SchemaCollect::All
-                        )
-                }
-                #[cfg(not(feature = "config"))]
-                !is_inline
-            })
-            .collect::<Array<_>>();
-
         let name = if let Some(schema_as) = variant.get_schema_as() {
             schema_as.to_schema_formatted_string()
         } else {
             ident.to_string()
         };
+        let inline_const = variant
+            .is_inline()
+            .then(|| quote! { const INLINE: bool = true; });
 
         // TODO refactor this to avoid clone
         if let Some(Bound(bound)) = variant.get_schema_bound() {
@@ -165,13 +177,15 @@ impl ToTokensDiagnostics for Schema<'_> {
             }
 
             impl #impl_generics utoipa::ToSchema for #ident #ty_generics #where_clause {
+                #inline_const
+
                 fn name() -> std::borrow::Cow<'static, str> {
                     std::borrow::Cow::Borrowed(#name)
                 }
 
                 fn schemas(schemas: &mut Vec<(String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>) {
-                    schemas.extend(#schema_refs);
-                    #references;
+                    #schema_ref_pushes
+                    #references
                     #generic_references
                 }
             }
@@ -256,6 +270,15 @@ impl<'a> SchemaVariant<'a> {
             SchemaVariant::Unit(_) => None,
         }
     }
+
+    fn is_inline(&self) -> bool {
+        match self {
+            SchemaVariant::Named(schema) => schema.inline,
+            SchemaVariant::Unnamed(schema) => schema.inline,
+            SchemaVariant::Enum(schema) => schema.inline,
+            SchemaVariant::Unit(unit) => unit.inline,
+        }
+    }
 }
 
 impl ToTokens for SchemaVariant<'_> {
@@ -270,7 +293,10 @@ impl ToTokens for SchemaVariant<'_> {
 }
 
 #[cfg_attr(feature = "debug", derive(Debug))]
-struct UnitStructVariant(TokenStream);
+struct UnitStructVariant {
+    tokens: TokenStream,
+    inline: bool,
+}
 
 impl UnitStructVariant {
     fn new(root: &Root<'_>) -> Result<Self, Diagnostics> {
@@ -281,10 +307,15 @@ impl UnitStructVariant {
         };
 
         let mut features = features::parse_schema_features_with(root.attributes, |input| {
-            Ok(parse_features!(input as Title, Description))
+            Ok(parse_features!(
+                input as Title,
+                Description,
+                super::features::attributes::Inline
+            ))
         })?
         .unwrap_or_default();
 
+        let inline = pop_feature!(features => Feature::Inline(_)).is_some();
         let description = pop_feature!(features => Feature::Description(_) as Option<Description>);
 
         let comment = CommentAttributes::from_attributes(root.attributes);
@@ -296,13 +327,13 @@ impl UnitStructVariant {
         description.to_tokens(&mut tokens);
         tokens.extend(features.to_token_stream());
 
-        Ok(Self(tokens))
+        Ok(Self { tokens, inline })
     }
 }
 
 impl ToTokens for UnitStructVariant {
     fn to_tokens(&self, tokens: &mut TokenStream) {
-        self.0.to_tokens(tokens);
+        self.tokens.to_tokens(tokens);
     }
 }
 
@@ -313,6 +344,7 @@ pub struct NamedStructSchema {
     fields_references: Vec<SchemaReference>,
     bound: Option<Bound>,
     is_all_of: bool,
+    inline: bool,
 }
 
 #[cfg_attr(feature = "debug", derive(Debug))]
@@ -362,6 +394,7 @@ impl NamedStructSchema {
         let description: Option<Description> =
             pop_feature!(features => Feature::Description(_)).into_inner();
         let bound = pop_feature!(features => Feature::Bound(_) as Option<Bound>);
+        let inline = pop_feature!(features => Feature::Inline(_)).is_some();
 
         let mut fields_vec = fields
             .iter()
@@ -588,6 +621,7 @@ impl NamedStructSchema {
             fields_references,
             bound,
             is_all_of: all_of,
+            inline,
         })
     }
 
@@ -707,6 +741,7 @@ struct UnnamedStructSchema {
     schema_as: Option<As>,
     schema_references: Vec<SchemaReference>,
     bound: Option<Bound>,
+    inline: bool,
 }
 
 impl UnnamedStructSchema {
@@ -720,6 +755,7 @@ impl UnnamedStructSchema {
         let description: Option<Description> =
             pop_feature!(features => Feature::Description(_)).into_inner();
         let bound = pop_feature!(features => Feature::Bound(_) as Option<Bound>);
+        let inline = pop_feature!(features => Feature::Inline(_)).is_some();
 
         let fields_len = fields.len();
         let first_field = fields.first().unwrap();
@@ -848,6 +884,7 @@ impl UnnamedStructSchema {
             schema_as,
             schema_references,
             bound,
+            inline,
         })
     }
 }
@@ -864,6 +901,7 @@ pub struct EnumSchema<'a> {
     schema_as: Option<As>,
     schema_references: Vec<SchemaReference>,
     bound: Option<Bound>,
+    inline: bool,
 }
 
 impl<'e> EnumSchema<'e> {
@@ -889,7 +927,8 @@ impl<'e> EnumSchema<'e> {
                             super::features::attributes::Default,
                             super::features::attributes::Title,
                             crate::component::features::attributes::Deprecated,
-                            As
+                            As,
+                            super::features::attributes::Inline
                         ))
                     })?
                     .unwrap_or_default()
@@ -912,6 +951,7 @@ impl<'e> EnumSchema<'e> {
 
             let schema_as = pop_feature!(features => Feature::As(_) as Option<As>);
             let bound = pop_feature!(features => Feature::Bound(_) as Option<Bound>);
+            let inline = pop_feature!(features => Feature::Inline(_)).is_some();
 
             if parent.attributes.has_deprecated() {
                 features.push(Feature::Deprecated(true.into()))
@@ -922,6 +962,7 @@ impl<'e> EnumSchema<'e> {
                 schema_as,
                 schema_references: Vec::new(),
                 bound,
+                inline,
             })
         } else {
             let mut enum_features = parent
@@ -931,6 +972,7 @@ impl<'e> EnumSchema<'e> {
                 .unwrap_or_default();
             let schema_as = pop_feature!(enum_features => Feature::As(_) as Option<As>);
             let bound = pop_feature!(enum_features => Feature::Bound(_) as Option<Bound>);
+            let inline = pop_feature!(enum_features => Feature::Inline(_)).is_some();
 
             if parent.attributes.has_deprecated() {
                 enum_features.push(Feature::Deprecated(true.into()))
@@ -942,6 +984,7 @@ impl<'e> EnumSchema<'e> {
                 schema_as,
                 schema_references,
                 bound,
+                inline,
             })
         }
     }
