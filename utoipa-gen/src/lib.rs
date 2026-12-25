@@ -142,6 +142,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///
 /// ## Named Fields Optional Configuration Options for `#[schema(...)]`
 ///
+/// * `description = ...` Can be literal string or Rust expression e.g. [_`const`_][const] reference or
+///   `include_str!(...)` statement. This can be used to override **default** description what is
+///   resolved from doc comments of the field.
 /// * `example = ...` Can be any value e.g. literal, method reference or _`json!(...)`_.
 ///   **Deprecated since OpenAPI 3.0, using `examples` is preferred instead.**
 /// * `examples(..., ...)` Comma separated list defining multiple _`examples`_ for the schema. Each
@@ -370,6 +373,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///
 /// ### Mixed Enum Named Field Variant Optional Configuration Options for `#[serde(schema)]`
 ///
+/// * `description = ...` Can be literal string or Rust expression e.g. [_`const`_][const] reference or
+///   `include_str!(...)` statement. This can be used to override **default** description what is
+///   resolved from doc comments of the variant.
 /// * `example = ...` Can be any value e.g. literal, method reference or _`json!(...)`_.
 ///   **Deprecated since OpenAPI 3.0, using `examples` is preferred instead.**
 /// * `examples(..., ...)` Comma separated list defining multiple _`examples`_ for the schema. Each
@@ -398,6 +404,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///
 /// ## Mixed Enum Unnamed Field Variant Optional Configuration Options for `#[serde(schema)]`
 ///
+/// * `description = ...` Can be literal string or Rust expression e.g. [_`const`_][const] reference or
+///   `include_str!(...)` statement. This can be used to override **default** description what is
+///   resolved from doc comments of the variant.
 /// * `example = ...` Can be any value e.g. literal, method reference or _`json!(...)`_.
 ///   **Deprecated since OpenAPI 3.0, using `examples` is preferred instead.**
 /// * `examples(..., ...)` Comma separated list defining multiple _`examples`_ for the schema. Each
@@ -456,6 +465,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///
 /// ## Mixed Enum Unit Field Variant Optional Configuration Options for `#[serde(schema)]`
 ///
+/// * `description = ...` Can be literal string or Rust expression e.g. [_`const`_][const] reference or
+///   `include_str!(...)` statement. This can be used to override **default** description what is
+///   resolved from doc comments of the variant.
 /// * `example = ...` Can be any value e.g. literal, method reference or _`json!(...)`_.
 ///   **Deprecated since OpenAPI 3.0, using `examples` is preferred instead.**
 /// * `examples(..., ...)` Comma separated list defining multiple _`examples`_ for the schema. Each
@@ -576,6 +588,9 @@ static CONFIG: std::sync::LazyLock<utoipa_config::Config> =
 ///
 /// **Supported schema attributes**
 ///
+/// * `description = ...` Can be literal string or Rust expression e.g. [_`const`_][const] reference or
+///   `include_str!(...)` statement. This can be used to override **default** description what is
+///   resolved from doc comments of the type.
 /// * `example = ...` Can be any value e.g. literal, method reference or _`json!(...)`_.
 ///   **Deprecated since OpenAPI 3.0, using `examples` is preferred instead.**
 /// * `examples(..., ...)` Comma separated list defining multiple _`examples`_ for the schema. Each
@@ -2390,6 +2405,10 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 /// * `example = ...` Can be method reference or _`json!(...)`_. Given example
 ///   will override any example in underlying parameter type.
 ///
+/// * `description = ...` Can be literal string or Rust expression e.g. [_`const`_][const] reference or
+///   `include_str!(...)` statement. This can be used to override **default** description what is
+///   resolved from doc comments of the field.
+///
 /// * `value_type = ...` Can be used to override default type derived from type of the field used in OpenAPI spec.
 ///   This is useful in cases where the default type does not correspond to the actual type e.g. when
 ///   any third-party types are used which are not [`ToSchema`][to_schema]s nor [`primitive` types][primitive].
@@ -2663,6 +2682,7 @@ pub fn openapi(input: TokenStream) -> TokenStream {
 /// [primitive]: https://doc.rust-lang.org/std/primitive/index.html
 /// [serde attributes]: https://serde.rs/attributes.html
 /// [to_schema_xml]: macro@ToSchema#xml-attribute-configuration-options
+/// [const]: https://doc.rust-lang.org/std/keyword.const.html
 pub fn into_params(input: TokenStream) -> TokenStream {
     let DeriveInput {
         attrs,

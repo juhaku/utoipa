@@ -296,7 +296,8 @@ impl<'p> MixedEnum<'p> {
                                         Rename,
                                         Example,
                                         Examples,
-                                        Deprecated
+                                        Deprecated,
+                                        Description
                                     ))
                                 });
 
@@ -400,15 +401,15 @@ impl MixedEnumContent {
     ) -> Result<Self, Diagnostics> {
         let mut tokens = TokenStream::new();
         let name = variant.ident.to_string();
-        // TODO support `description = ...` attribute via Feature::Description
-        // let description =
-        //     pop_feature!(variant_features => Feature::Description(_) as Option<Description>);
-        let variant_description =
-            CommentAttributes::from_attributes(&variant.attrs).as_formatted_string();
-        let description: Option<Description> =
-            (!variant_description.is_empty()).then(|| variant_description.into());
-        if let Some(description) = description {
-            variant_features.push(Feature::Description(description))
+        if !variant_features
+            .iter()
+            .any(|feature| matches!(feature, Feature::Description(_)))
+        {
+            let variant_description =
+                CommentAttributes::from_attributes(&variant.attrs).as_formatted_string();
+            if !variant_description.is_empty() {
+                variant_features.push(Feature::Description(variant_description.into()))
+            }
         }
 
         if variant.attrs.has_deprecated() {
@@ -729,7 +730,7 @@ impl MixedEnumContent {
     }
 
     fn split_enum_features(variant_features: Vec<Feature>) -> (Vec<Feature>, Vec<Feature>) {
-        let (enum_features, variant_features): (Vec<_>, Vec<_>) =
+        let (enum_features, mut variant_features): (Vec<_>, Vec<_>) =
             variant_features.into_iter().partition(|feature| {
                 matches!(
                     feature,
@@ -741,6 +742,14 @@ impl MixedEnumContent {
                         | Feature::Deprecated(_)
                 )
             });
+
+        // The inner schema would otherwise fall back to the variant's doc comment.
+        if let Some(description) = enum_features
+            .iter()
+            .find(|feature| matches!(feature, Feature::Description(_)))
+        {
+            variant_features.push(description.clone());
+        }
 
         (enum_features, variant_features)
     }

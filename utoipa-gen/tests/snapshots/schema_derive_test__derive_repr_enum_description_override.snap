@@ -1,0 +1,12 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "description": "This is description from include_str!\n",
+  "enum": [
+    1,
+    2
+  ],
+  "type": "integer"
+}

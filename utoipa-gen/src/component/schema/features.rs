@@ -156,7 +156,8 @@ impl Parse for NamedFieldFeatures {
             ContentMediaType,
             Ignore,
             NoRecursion,
-            Extensions
+            Extensions,
+            Description
         )))
     }
 }
@@ -178,7 +179,8 @@ impl Parse for EnumNamedFieldVariantFeatures {
             Deprecated,
             MaxProperties,
             MinProperties,
-            NoRecursion
+            NoRecursion,
+            Description
         )))
     }
 }
@@ -198,7 +200,8 @@ impl Parse for EnumUnnamedFieldVariantFeatures {
             ValueType,
             Rename,
             Deprecated,
-            NoRecursion
+            NoRecursion,
+            Description
         )))
     }
 }
