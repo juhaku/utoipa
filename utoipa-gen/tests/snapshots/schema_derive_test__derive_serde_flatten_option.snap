@@ -1,0 +1,30 @@
+---
+source: utoipa-gen/tests/schema_derive_test.rs
+expression: value
+---
+{
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "$ref": "#/components/schemas/Metadata"
+        }
+      ]
+    },
+    {
+      "properties": {
+        "amount": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount"
+      ],
+      "type": "object"
+    }
+  ]
+}
