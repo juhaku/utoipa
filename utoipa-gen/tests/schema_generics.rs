@@ -395,6 +395,27 @@ fn unit_type_as_generic_argument() {
 }
 
 #[test]
+fn tuples_are_not_unit_type() {
+    #![allow(unused)]
+
+    #[derive(ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[derive(ToSchema)]
+    struct Type {
+        single: Vec<(i32,)>,
+        pair: Vec<(i32, String)>,
+        optional: Option<(i32, String)>,
+        with_unit: Vec<((), i32)>,
+        with_generic_unit: (Wrapper<()>, String),
+    }
+
+    assert_json_snapshot!(<Type as PartialSchema>::schema());
+}
+
+#[test]
 fn unit_type_as_generic_argument_in_path() {
     #![allow(unused)]
 

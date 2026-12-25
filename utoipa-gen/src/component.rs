@@ -1662,3 +1662,44 @@ impl ToTokensDiagnostics for FlattenedMapSchema {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use syn::parse_quote;
+
+    use super::*;
+
+    fn is_unit(ty: Type) -> bool {
+        TypeTree::from_type(&ty)
+            .unwrap_or_else(|_| panic!("type should convert to a TypeTree"))
+            .is_unit()
+    }
+
+    #[test]
+    fn unit_type_is_unit() {
+        assert!(is_unit(parse_quote!(())));
+        assert!(is_unit(parse_quote!(&())));
+    }
+
+    #[test]
+    fn other_types_are_not_unit() {
+        let types: [Type; 11] = [
+            parse_quote!((i32,)),
+            parse_quote!((i32, String)),
+            parse_quote!(((),)),
+            parse_quote!(((), ())),
+            parse_quote!([(); 2]),
+            parse_quote!(&[()]),
+            parse_quote!(Vec<()>),
+            parse_quote!(Wrapper<()>),
+            parse_quote!(Wrapper<'static>),
+            parse_quote!(i32),
+            parse_quote!(dyn Trait),
+        ];
+
+        for ty in types {
+            let name = quote!(#ty).to_string();
+            assert!(!is_unit(ty), "{name} should not be a unit type");
+        }
+    }
+}
