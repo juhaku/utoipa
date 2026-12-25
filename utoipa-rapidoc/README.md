@@ -1,6 +1,6 @@
 # utoipa-rapidoc
 
-This crate works as a bridge between [utoipa](https://docs.rs/utoipa/latest/utoipa/) and [RapiDoc](https://rapidocweb.com/) OpenAPI visualizer.
+This crate works as a bridge between [utoipa](https://docs.rs/utoipa/latest/utoipa/) and [RapiDoc](https://rapidocui.com/) OpenAPI visualizer.
 
 [![Utoipa build](https://github.com/juhaku/utoipa/actions/workflows/build.yaml/badge.svg)](https://github.com/juhaku/utoipa/actions/workflows/build.yaml)
 [![crates.io](https://img.shields.io/crates/v/utoipa-rapidoc.svg?label=crates.io&color=orange&logo=rust)](https://crates.io/crates/utoipa-rapidoc)
@@ -111,6 +111,6 @@ Licensed under either of [Apache 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT) lice
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this crate
 by you, shall be dual licensed, without any additional terms or conditions.
 
-[rapidoc_api]: <https://rapidocweb.com/api.html>
+[rapidoc_api]: <https://rapidocui.com/docs/rapidoc/reference/>
 [examples]: <https://github.com/juhaku/utoipa/tree/master/examples>
-[rapidoc_quickstart]: <https://rapidocweb.com/quickstart.html>
+[rapidoc_quickstart]: <https://rapidocui.com/docs/rapidoc/get-started/quickstart/>
