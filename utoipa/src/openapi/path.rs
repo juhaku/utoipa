@@ -868,7 +868,7 @@ builder! {
         /// Example of [`Parameter`]'s potential value. This examples will override example
         /// within [`Parameter::schema`] if defined.
         #[serde(skip_serializing_if = "Option::is_none")]
-        example: Option<Value>,
+        pub example: Option<Value>,
 
         /// Optional extensions "x-something".
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
