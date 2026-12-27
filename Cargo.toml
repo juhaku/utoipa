@@ -1,5 +1,5 @@
 [workspace.package]
-rust-version = "1.88"
+rust-version = "1.100"
 
 [workspace]
 # MSRV-aware resolution so fresh resolves pick deps compatible with rust-version.

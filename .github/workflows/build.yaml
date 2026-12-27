@@ -124,10 +124,10 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Install Rust 1.88
+      - name: Install Rust 1.100
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: 1.88
+          toolchain: 1.100
           components: clippy, rustfmt
 
       - uses: actions/cache@v6

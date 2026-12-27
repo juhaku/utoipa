@@ -2392,7 +2392,7 @@ fn derive_component_with_linked_list() {
 }
 
 #[test]
-#[cfg(feature = "smallvec")]
+#[cfg(any(feature = "smallvec", feature = "smallvec2"))]
 fn derive_component_with_smallvec_feature() {
     use smallvec::SmallVec;
 
