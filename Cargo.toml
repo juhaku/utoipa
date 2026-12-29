@@ -21,7 +21,7 @@ members = [
 # (Parsable::parse gained a defaults argument). Cap until cookie releases a fix.
 # Keeps `just test` / fresh resolves working without committing Cargo.lock.
 [workspace.dependencies]
-time = { version = ">=0.3, <0.3.52" }
+time = { version = ">=0.3, <0.3.56" }
 uuid = { version = "1", features = ["serde"] }
 # tokio 1.55 declares rust-version 1.85 but its `parking_lot` feature (enabled by actix)
 # requires parking_lot 0.13, which needs rustc 1.95, so the MSRV-aware resolver does not
