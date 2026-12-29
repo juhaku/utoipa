@@ -437,3 +437,66 @@ fn path_derive_inline_with_tuple() {
 
     assert_json_snapshot!(value);
 }
+
+#[test]
+fn path_with_generic_type_argument_in_handler_body() {
+    #![allow(unused)]
+
+    #[derive(utoipa::ToSchema)]
+    struct Item {
+        id: i32,
+    }
+
+    #[derive(utoipa::ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[utoipa::path(post, path = "/items")]
+    async fn post_items(body: Json<Vec<Wrapper<Item>>>) {}
+
+    #[derive(OpenApi)]
+    #[openapi(paths(post_items))]
+    struct ApiDoc;
+
+    let doc = serde_json::to_value(ApiDoc::openapi()).unwrap();
+
+    assert_json_snapshot!(doc
+        .pointer("/paths/~1items/post/requestBody")
+        .expect("post_items should have a request body"));
+}
+
+#[test]
+fn path_with_generic_handler() {
+    #![allow(unused)]
+
+    #[derive(utoipa::ToSchema)]
+    struct Item {
+        id: i32,
+    }
+
+    #[derive(utoipa::ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    // `T` is not in scope in the generated `Path` implementation, so the body of a generic handler
+    // must be declared with a concrete type.
+    #[utoipa::path(
+        post,
+        path = "/items",
+        request_body = Item,
+        responses((status = 200, body = Vec<Wrapper<Item>>))
+    )]
+    async fn post_items<T: utoipa::ToSchema>(body: Json<T>) {}
+
+    #[derive(OpenApi)]
+    #[openapi(paths(post_items))]
+    struct ApiDoc;
+
+    let doc = serde_json::to_value(ApiDoc::openapi()).unwrap();
+
+    assert_json_snapshot!(doc
+        .pointer("/paths/~1items/post")
+        .expect("post_items should have a post operation"));
+}

@@ -366,6 +366,43 @@ fn slice_generic_args() {
 }
 
 #[test]
+fn path_body_with_generic_type_argument() {
+    #![allow(unused)]
+
+    #[derive(ToSchema)]
+    struct Item {
+        id: i32,
+    }
+
+    #[derive(ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[utoipa::path(
+        post,
+        path = "/handler",
+        request_body = Vec<Wrapper<Item>>,
+        responses(
+            (status = 200, body = Vec<Wrapper<Item>>),
+            (status = 201, body = Option<Wrapper<Item>>),
+            (status = 202, body = Wrapper<Wrapper<Item>>),
+            (status = 203, body = inline(Vec<Wrapper<Item>>))
+        ),
+    )]
+    async fn handler() {}
+
+    #[derive(OpenApi)]
+    #[openapi(paths(handler))]
+    struct ApiDoc;
+
+    let mut doc = ApiDoc::openapi();
+    doc.info = Info::new("title", "version");
+
+    assert_json_snapshot!(doc);
+}
+
+#[test]
 #[ignore = "For debugging only"]
 fn schema_macro_run() {
     #![allow(unused)]
