@@ -11,6 +11,7 @@ to look into changes introduced to **`utoipa-gen`**.
 
 ### Fixed
 
+* Make `Parameter::example` field public (https://github.com/juhaku/utoipa/issues/1461)
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
 * Support the unit type `()` as a generic argument, e.g. `Wrapper<()>` (https://github.com/juhaku/utoipa/pull/1680)
 
