@@ -1,0 +1,49 @@
+---
+source: utoipa-gen/tests/schema_generics.rs
+expression: "<Type as PartialSchema>::schema()"
+---
+{
+  "type": "object",
+  "required": [
+    "unit",
+    "inline",
+    "nested",
+    "in_vec",
+    "pair"
+  ],
+  "properties": {
+    "in_vec": {
+      "$ref": "#/components/schemas/Wrapper_Vec_TupleUnit"
+    },
+    "inline": {
+      "type": "object",
+      "required": [
+        "inner"
+      ],
+      "properties": {
+        "inner": {
+          "default": null
+        }
+      }
+    },
+    "nested": {
+      "$ref": "#/components/schemas/Wrapper_Wrapper_TupleUnit"
+    },
+    "optional": {
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/Wrapper_TupleUnit"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pair": {
+      "$ref": "#/components/schemas/Pair_TupleUnit_String"
+    },
+    "unit": {
+      "$ref": "#/components/schemas/Wrapper_TupleUnit"
+    }
+  }
+}
