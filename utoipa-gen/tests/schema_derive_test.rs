@@ -1264,6 +1264,25 @@ fn derive_serde_flatten() {
 }
 
 #[test]
+fn derive_serde_flatten_option() {
+    #[derive(Serialize, ToSchema)]
+    struct Metadata {
+        category: String,
+    }
+
+    let value: Value = api_doc! {
+        #[derive(Serialize)]
+        struct Record {
+            amount: i64,
+            #[serde(flatten)]
+            metadata: Option<Metadata>,
+        }
+    };
+
+    assert_json_snapshot!(value);
+}
+
+#[test]
 fn derive_mixed_enum_serde_untagged() {
     let value: Value = api_doc! {
         #[derive(Serialize)]

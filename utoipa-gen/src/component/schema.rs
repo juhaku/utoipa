@@ -507,9 +507,20 @@ impl NamedStructSchema {
             let mut flattened_map_field = None;
 
             for (options, _, _, field) in flatten_fields {
-                let NamedStructFieldOptions { property, .. } = options;
+                let NamedStructFieldOptions {
+                    property,
+                    is_option,
+                    ..
+                } = options;
 
                 match property {
+                    // A flattened `None` adds no fields, so the schema must also accept an
+                    // object without the inner type's fields.
+                    Property::Schema(schema) if *is_option => flattened_tokens.extend(quote! {
+                        .item(utoipa::openapi::schema::AnyOfBuilder::new()
+                            .item(utoipa::openapi::schema::ObjectBuilder::new())
+                            .item(#schema))
+                    }),
                     Property::Schema(_) | Property::SchemaWith(_) => {
                         flattened_tokens.extend(quote_diagnostics! { .item(@property) }?)
                     }
@@ -682,6 +693,9 @@ impl NamedStructSchema {
                 };
                 if field_rules.flatten && type_tree.is_map() {
                     Property::FlattenedMap(FlattenedMapSchema::new(props)?)
+                } else if field_rules.flatten {
+                    // A flattened `Option` is never serialized as `null`.
+                    Property::Schema(ComponentSchema::for_params(props, false)?)
                 } else {
                     let schema = ComponentSchema::new(props)?;
                     Property::Schema(schema)
