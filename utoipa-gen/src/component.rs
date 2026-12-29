@@ -422,7 +422,7 @@ impl TypeTree<'_> {
             "Vec" => Some(GenericType::Vec),
             "BTreeSet" | "HashSet" => Some(GenericType::Set),
             "LinkedList" => Some(GenericType::LinkedList),
-            #[cfg(feature = "smallvec")]
+            #[cfg(any(feature = "smallvec", feature = "smallvec2"))]
             "SmallVec" => Some(GenericType::SmallVec),
             "Option" => Some(GenericType::Option),
             "Cow" => Some(GenericType::Cow),
@@ -601,7 +601,7 @@ pub enum GenericType {
     Vec,
     LinkedList,
     Set,
-    #[cfg(feature = "smallvec")]
+    #[cfg(any(feature = "smallvec", feature = "smallvec2"))]
     SmallVec,
     Map,
     Option,
@@ -791,7 +791,7 @@ impl ComponentSchema {
                     description,
                 )?
             }
-            #[cfg(feature = "smallvec")]
+            #[cfg(any(feature = "smallvec", feature = "smallvec2"))]
             Some(GenericType::SmallVec) => ComponentSchema::vec_to_tokens(
                 &mut tokens,
                 &mut schema_references,
