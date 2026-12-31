@@ -29,6 +29,21 @@ impl HttpServiceFactory for SwaggerUi {
         });
         urls.extend(external_api_docs);
 
+        let target = self
+            .path
+            .split_once('{')
+            .map_or(self.path.as_ref(), |(base, _)| base);
+        for (alias, location) in SwaggerUi::alias_redirects(self.aliases, target) {
+            let redirect = Resource::new(alias.as_ref()).guard(Get()).to(move || {
+                future::ready(
+                    HttpResponse::Found()
+                        .insert_header((header::LOCATION, location.as_str()))
+                        .finish(),
+                )
+            });
+            HttpServiceFactory::register(redirect, config);
+        }
+
         let swagger_resource = Resource::new(self.path.as_ref())
             .guard(Get())
             .app_data(Data::new(if let Some(config) = self.config.clone() {
@@ -107,6 +122,26 @@ mod tests {
     use base64::prelude::BASE64_STANDARD;
 
     use super::*;
+
+    #[actix_web::test]
+    async fn redirect_aliases_to_ui() {
+        let ui = SwaggerUi::new("/swagger-ui/{_:.*}").aliases(["/api", "/doc"]);
+        let app = test::init_service(App::new().service(web::scope("/v1").service(ui))).await;
+        for alias in ["/v1/api", "/v1/doc"] {
+            let req = test::TestRequest::get().uri(alias).to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), StatusCode::FOUND);
+            assert_eq!(
+                resp.headers().get(header::LOCATION).unwrap(),
+                "./swagger-ui/"
+            );
+        }
+        for path in ["/v1/swagger-ui/", "/v1/swagger-ui/swagger-ui.css"] {
+            let req = test::TestRequest::get().uri(path).to_request();
+            assert_eq!(test::call_service(&app, req).await.status(), StatusCode::OK);
+        }
+    }
+
     #[actix_web::test]
     async fn mount_onto_path_with_slash() {
         let swagger_ui = SwaggerUi::new("/swagger-ui/{_:.*}");

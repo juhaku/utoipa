@@ -50,6 +50,7 @@ where
 
         let handler = routing::get(serve_swagger_ui).layer(Extension(Arc::new(config.clone())));
         let path: &str = swagger_ui.path.as_ref();
+        let target = format!("{}/", path.trim_end_matches('/'));
 
         let mut router = if path == "/" {
             router
@@ -69,7 +70,7 @@ where
                     path,
                     routing::get(|| async move { axum::response::Redirect::to(&slash_path) }),
                 )
-                .route(&format!("{path}/"), handler.clone())
+                .route(&target, handler.clone())
                 .route(&format!("{path}/{{*rest}}"), handler)
         };
 
@@ -100,6 +101,18 @@ where
                     }
                 };
             router = router.layer(middleware::from_fn(basic_auth_middleware));
+        }
+
+        for (alias, location) in SwaggerUi::alias_redirects(swagger_ui.aliases, &target) {
+            router = router.route(
+                &alias,
+                routing::get(move || async move {
+                    (
+                        StatusCode::FOUND,
+                        [(axum::http::header::LOCATION, location)],
+                    )
+                }),
+            );
         }
 
         router
@@ -169,6 +182,58 @@ mod tests {
     use http::header::AUTHORIZATION;
     use http::HeaderValue;
     use tower::util::ServiceExt;
+
+    #[tokio::test]
+    async fn redirect_aliases_to_ui() {
+        let ui = SwaggerUi::new("/swagger-ui/")
+            .aliases(["/api", "/help/docs"])
+            .aliases(["/api", "/swagger-ui", "/swagger-ui/"]);
+        let app = Router::<()>::from(ui);
+        for (alias, target) in [("/api", "./swagger-ui/"), ("/help/docs", "../swagger-ui/")] {
+            let response = app.clone().oneshot(get(alias)).await.unwrap();
+            assert_eq!(response.status(), StatusCode::FOUND);
+            assert_eq!(response.headers()["location"], target);
+        }
+        let response = app
+            .clone()
+            .oneshot(get("/api/swagger-ui.css"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        let response = app
+            .oneshot(get("/swagger-ui/swagger-ui.css"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn redirect_alias_to_root() {
+        let ui = SwaggerUi::new("/").aliases(["/", "/docs"]);
+        let app = Router::<()>::from(ui);
+        let response = app.clone().oneshot(get("/docs")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FOUND);
+        assert_eq!(response.headers()["location"], "./");
+        assert_eq!(
+            app.oneshot(get("/")).await.unwrap().status(),
+            StatusCode::OK
+        );
+    }
+
+    #[tokio::test]
+    async fn redirect_alias_under_router_prefix() {
+        let ui = SwaggerUi::new("/swagger-ui")
+            .aliases(["/help/docs/"])
+            .external_url_unchecked("/openapi.json", serde_json::json!({}));
+        let app = Router::<()>::new().nest("/v1", ui.into());
+        let response = app.clone().oneshot(get("/v1/help/docs/")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FOUND);
+        assert_eq!(response.headers()["location"], "../../swagger-ui/");
+        for path in ["/v1/swagger-ui/", "/v1/openapi.json"] {
+            let response = app.clone().oneshot(get(path)).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+        }
+    }
 
     #[tokio::test]
     async fn mount_onto_root() {

@@ -119,6 +119,25 @@ let app = Router::new()
         .url("/api-docs/openapi.json", ApiDoc::openapi()));
 ```
 
+### Additional UI paths
+
+Use `aliases` to redirect several entry points to one Swagger UI. For example,
+both `/api` and `/doc` redirect to `/swagger-ui/` in this Axum router.
+
+```rust
+let app = Router::new().merge(
+    SwaggerUi::new("/swagger-ui")
+        .aliases(["/api", "/doc"])
+        .url("/api-docs/openapi.json", ApiDoc::openapi()),
+);
+```
+
+For Actix Web and Rocket, keep the wildcard on the main UI path as shown
+above. Give each alias a literal path of its own. Relative redirects keep
+the UI under the same mount point, so `/v1/api` leads to `/v1/swagger-ui/`.
+Aliases serve only redirects. Static files and the OpenAPI document keep
+their original paths.
+
 ## License
 
 Licensed under either of [Apache 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT) license at your option.
