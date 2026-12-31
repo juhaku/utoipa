@@ -191,6 +191,7 @@ include!(concat!(env!("OUT_DIR"), "/embed.rs"));
 )]
 pub struct SwaggerUi {
     path: Cow<'static, str>,
+    aliases: Vec<Cow<'static, str>>,
     urls: Vec<(Url<'static>, OpenApi)>,
     config: Option<Config<'static>>,
     external_urls: Vec<(Url<'static>, serde_json::Value)>,
@@ -218,10 +219,61 @@ impl SwaggerUi {
     pub fn new<P: Into<Cow<'static, str>>>(path: P) -> Self {
         Self {
             path: path.into(),
+            aliases: Vec::new(),
             urls: Vec::new(),
             config: None,
             external_urls: Vec::new(),
         }
+    }
+
+    /// Add alternative paths that redirect to this Swagger UI.
+    ///
+    /// Use literal paths starting with `/`, without the framework's wildcard suffix.
+    /// A GET request to an alias returns a relative redirect to the UI, so the
+    /// browser keeps any prefix under which the application is mounted. Assets
+    /// and OpenAPI documents are served only at their configured paths.
+    ///
+    /// Repeated calls add more aliases. Duplicates and the UI's own path are
+    /// ignored. Choose paths distinct from the application's other routes.
+    ///
+    /// ```rust
+    /// # use utoipa_swagger_ui::SwaggerUi;
+    /// let swagger = SwaggerUi::new("/swagger-ui").aliases(["/api", "/doc"]);
+    /// ```
+    pub fn aliases<I, P>(mut self, paths: I) -> Self
+    where
+        I: IntoIterator<Item = P>,
+        P: Into<Cow<'static, str>>,
+    {
+        for path in paths {
+            let path = path.into();
+            if !self.aliases.contains(&path) {
+                self.aliases.push(path);
+            }
+        }
+        self
+    }
+
+    // Resolve from the alias's directory so nesting the router or mounting it
+    // behind a proxy does not require configuring an external path prefix.
+    fn alias_redirects<'a>(
+        aliases: Vec<Cow<'static, str>>,
+        target: &'a str,
+    ) -> impl Iterator<Item = (Cow<'static, str>, String)> + 'a {
+        let target = target.trim_start_matches('/');
+        aliases.into_iter().filter_map(move |alias| {
+            let path = alias.trim_start_matches('/');
+            if path.trim_end_matches('/') == target.trim_end_matches('/') {
+                return None;
+            }
+            let depth = path.matches('/').count();
+            let prefix = if depth == 0 {
+                "./".to_owned()
+            } else {
+                "../".repeat(depth)
+            };
+            Some((alias, prefix + target))
+        })
     }
 
     /// Add api doc [`Url`] into [`SwaggerUi`].

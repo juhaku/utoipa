@@ -16,8 +16,9 @@ use crate::{ApiDoc, BasicAuth, Config, SwaggerFile, SwaggerUi};
 
 impl From<SwaggerUi> for Vec<Route> {
     fn from(swagger_ui: SwaggerUi) -> Self {
-        let mut routes =
-            Vec::<Route>::with_capacity(swagger_ui.urls.len() + 1 + swagger_ui.external_urls.len());
+        let mut routes = Vec::<Route>::with_capacity(
+            swagger_ui.urls.len() + 1 + swagger_ui.external_urls.len() + swagger_ui.aliases.len(),
+        );
         let mut api_docs =
             Vec::<Route>::with_capacity(swagger_ui.urls.len() + swagger_ui.external_urls.len());
 
@@ -39,6 +40,15 @@ impl From<SwaggerUi> for Vec<Route> {
                 ));
                 url
             });
+
+        let target = ui_base_path(&swagger_ui.path);
+        for (alias, location) in SwaggerUi::alias_redirects(swagger_ui.aliases, target) {
+            routes.push(Route::new(
+                rocket::http::Method::Get,
+                &alias,
+                RedirectResponder(location),
+            ));
+        }
 
         routes.push(Route::new(
             rocket::http::Method::Get,
@@ -75,6 +85,10 @@ impl Handler for ServeApiDoc {
 #[derive(Clone)]
 struct ServeSwagger(Cow<'static, str>, Arc<Config<'static>>);
 
+fn ui_base_path(path: &str) -> &str {
+    path.split_once('<').map_or(path, |(base, _)| base)
+}
+
 #[rocket::async_trait]
 impl Handler for ServeSwagger {
     async fn handle<'r>(&self, request: &'r Request<'_>, _: RocketData<'r>) -> Outcome<'r> {
@@ -87,10 +101,11 @@ impl Handler for ServeSwagger {
             }
         }
 
-        let mut base_path = self.0.as_ref();
-        if let Some(index) = self.0.find('<') {
-            base_path = &base_path[..index];
-        }
+        // The request path includes the prefix added by Rocket's mount().
+        let route_path = request
+            .route()
+            .map_or(self.0.as_ref(), |route| route.uri.path());
+        let base_path = ui_base_path(route_path);
 
         let request_path = request.uri().path().as_str();
         let request_path = match request_path.strip_prefix(base_path) {
@@ -135,7 +150,16 @@ impl<'r, 'o: 'r> RocketResponder<'r, 'o> for SwaggerFile<'o> {
     }
 }
 
+#[derive(Clone)]
 struct RedirectResponder(String);
+
+#[rocket::async_trait]
+impl Handler for RedirectResponder {
+    async fn handle<'r>(&self, request: &'r Request<'_>, _: RocketData<'r>) -> Outcome<'r> {
+        Outcome::from(request, self.clone())
+    }
+}
+
 impl<'r, 'a: 'r> RocketResponder<'r, 'a> for RedirectResponder {
     fn respond_to(self, _request: &'r Request<'_>) -> rocket::response::Result<'a> {
         Response::build()
@@ -184,6 +208,32 @@ mod tests {
     use crate::BasicAuth;
 
     use super::*;
+
+    #[test]
+    fn redirect_aliases_to_ui() {
+        let ui = SwaggerUi::new("/swagger-ui/<_..>").aliases(["/api", "/doc"]);
+        let client = Client::tracked(rocket::build().mount("/v1", ui)).unwrap();
+        for alias in ["/v1/api", "/v1/doc"] {
+            let response = client.get(alias).dispatch();
+            assert_eq!(response.status(), Status::Found);
+            assert_eq!(
+                response.headers().get_one("Location"),
+                Some("./swagger-ui/")
+            );
+        }
+        for path in ["/v1/swagger-ui/", "/v1/swagger-ui/swagger-ui.css"] {
+            assert_eq!(client.get(path).dispatch().status(), Status::Ok);
+        }
+    }
+
+    #[test]
+    fn redirect_alias_to_literal_path() {
+        let ui = SwaggerUi::new("/swagger-ui").aliases(["/docs", "/swagger-ui"]);
+        let client = Client::tracked(rocket::build().mount("/", ui)).unwrap();
+        let response = client.get("/docs").dispatch();
+        assert_eq!(response.headers().get_one("Location"), Some("./swagger-ui"));
+        assert_eq!(client.get("/swagger-ui").dispatch().status(), Status::Ok);
+    }
 
     #[test]
     fn mount_onto_path_not_end_with_slash() {
