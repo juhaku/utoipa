@@ -366,6 +366,122 @@ fn slice_generic_args() {
 }
 
 #[test]
+fn unit_type_as_generic_argument() {
+    #![allow(unused)]
+
+    #[derive(ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[derive(ToSchema)]
+    struct Pair<A, B> {
+        a: A,
+        b: B,
+    }
+
+    #[derive(ToSchema)]
+    struct Type {
+        unit: Wrapper<()>,
+        #[schema(inline)]
+        inline: Wrapper<()>,
+        optional: Option<Wrapper<()>>,
+        nested: Wrapper<Wrapper<()>>,
+        in_vec: Wrapper<Vec<()>>,
+        pair: Pair<(), String>,
+    }
+
+    assert_json_snapshot!(<Type as PartialSchema>::schema());
+}
+
+#[test]
+fn tuples_are_not_unit_type() {
+    #![allow(unused)]
+
+    #[derive(ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[derive(ToSchema)]
+    struct Type {
+        single: Vec<(i32,)>,
+        pair: Vec<(i32, String)>,
+        optional: Option<(i32, String)>,
+        with_unit: Vec<((), i32)>,
+        with_generic_unit: (Wrapper<()>, String),
+    }
+
+    assert_json_snapshot!(<Type as PartialSchema>::schema());
+}
+
+#[test]
+fn unit_type_as_generic_argument_in_path() {
+    #![allow(unused)]
+
+    #[derive(ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[utoipa::path(
+        post,
+        path = "/unit_type",
+        request_body = Wrapper<()>,
+        responses(
+            (status = 200, body = Wrapper<()>)
+        ),
+    )]
+    async fn unit_type() {}
+
+    #[derive(OpenApi)]
+    #[openapi(paths(unit_type))]
+    struct ApiDoc;
+
+    let mut doc = ApiDoc::openapi();
+    doc.info = Info::new("title", "version");
+
+    assert_json_snapshot!(doc);
+}
+
+#[test]
+fn path_body_with_generic_type_argument() {
+    #![allow(unused)]
+
+    #[derive(ToSchema)]
+    struct Item {
+        id: i32,
+    }
+
+    #[derive(ToSchema)]
+    struct Wrapper<T> {
+        inner: T,
+    }
+
+    #[utoipa::path(
+        post,
+        path = "/handler",
+        request_body = Vec<Wrapper<Item>>,
+        responses(
+            (status = 200, body = Vec<Wrapper<Item>>),
+            (status = 201, body = Option<Wrapper<Item>>),
+            (status = 202, body = Wrapper<Wrapper<Item>>),
+            (status = 203, body = inline(Vec<Wrapper<Item>>))
+        ),
+    )]
+    async fn handler() {}
+
+    #[derive(OpenApi)]
+    #[openapi(paths(handler))]
+    struct ApiDoc;
+
+    let mut doc = ApiDoc::openapi();
+    doc.info = Info::new("title", "version");
+
+    assert_json_snapshot!(doc);
+}
+
+#[test]
 #[ignore = "For debugging only"]
 fn schema_macro_run() {
     #![allow(unused)]

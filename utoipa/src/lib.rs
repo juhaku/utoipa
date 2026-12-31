@@ -82,6 +82,7 @@
 //!   `date` format and `Duration` will not have any format. To override default `string` representation users have to use `value_type` attribute
 //!   to override the type. See [docs](https://docs.rs/utoipa/latest/utoipa/derive.ToSchema.html) for more details.
 //! * **`jiff_0_2`** Add support for [jiff 0.2](https://crates.io/crates/jiff) `Timestamp`, `Zoned`, and `civil::Date` types.
+//! * **`jiff`** Add support for [jiff 1.x](https://crates.io/crates/jiff) `Timestamp`, `ZonedDateTime`, and `civil::Date` types.
 //!   By default these types are parsed as `string`. `Timestamp` and `Zoned` will use `date-time` format. `civil::Date` will use
 //!   `date` format. To override default `string` representation users have to use `value_type` attribute
 //!   to override the type. See [docs](https://docs.rs/utoipa/latest/utoipa/derive.ToSchema.html) for more details.
@@ -104,6 +105,7 @@
 //! * **`url`** Add support for [url](https://github.com/servo/rust-url). `Url` type will be presented as `String` with
 //!   format `uri` in OpenAPI spec.
 //! * **`smallvec`** Add support for [smallvec](https://crates.io/crates/smallvec). `SmallVec` will be treated as `Vec`.
+//! * **`smallvec2`**: Add support for [smallvec](https://crates.io/crates/smallvec) v2. `SmallVec` will be treated as `Vec`.
 //! * **`openapi_extensions`** Adds convenience functions for documenting common scenarios, such as JSON request bodies and responses.
 //!   See the [`request_body`](https://docs.rs/utoipa/latest/utoipa/openapi/request_body/index.html) and
 //!   [`response`](https://docs.rs/utoipa/latest/utoipa/openapi/response/index.html) docs for examples.
@@ -484,12 +486,6 @@ impl<T: ToSchema> From<T> for openapi::RefOr<openapi::schema::Schema> {
 /// This will serialize to _`null`_ in JSON and [`openapi::schema::empty`] is used to create the
 /// [`openapi::schema::Schema`] for the type.
 pub type TupleUnit = ();
-
-impl PartialSchema for TupleUnit {
-    fn schema() -> openapi::RefOr<openapi::schema::Schema> {
-        openapi::schema::empty().into()
-    }
-}
 
 impl ToSchema for TupleUnit {
     fn name() -> Cow<'static, str> {
@@ -1375,6 +1371,14 @@ pub mod __dev {
             schemas: Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>,
         ) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
             str::compose(schemas)
+        }
+    }
+
+    impl ComposeSchema for () {
+        fn compose(
+            _: Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>,
+        ) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+            utoipa::openapi::schema::empty().into()
         }
     }
 

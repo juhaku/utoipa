@@ -36,7 +36,7 @@ axum = { version = "0.8.4", default-features = false, features = ["json"] }
 http = "1.4"
 insta = { version = "1.47", features = ["json"] }
 serde = "1"
-tokio = { version = "1.52", features = ["macros", "rt"]}
+tokio = { workspace = true, features = ["macros", "rt"] }
 tower = "0.5"
 
 [package.metadata.docs.rs]

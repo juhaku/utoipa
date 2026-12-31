@@ -47,11 +47,13 @@ axum = { version = "0.8.4", default-features = false, features = [
 pastey = "0.2"
 rocket = { version = "0.5", features = ["json"] }
 smallvec = { version = "1.15", features = ["serde"] }
+smallvec2 = { version = "2", features = ["serde"], package = "smallvec" }
 rust_decimal = { version = "1", default-features = false }
 bigdecimal = { version = "0.4", default-features = false }
 chrono = { version = "0.4", features = ["serde"] }
 time = { workspace = true, features = ["serde-human-readable"] }
-jiff = { version = "0.2", features = ["serde"] }
+jiff_0_2 = { package = "jiff", version = "0.2", features = ["serde"] }
+jiff = { version = "1", features = ["serde"] }
 serde_with = "3.14"
 insta = { version = "1.47", features = ["json"] }
 
@@ -73,7 +75,9 @@ url = ["dep:url"]
 axum_extras = ["regex", "syn/extra-traits"]
 time = []
 jiff_0_2 = []
+jiff = []
 smallvec = []
+smallvec2 = []
 repr = []
 indexmap = []
 rc_schema = []

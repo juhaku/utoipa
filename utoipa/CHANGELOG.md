@@ -5,10 +5,15 @@ to look into changes introduced to **`utoipa-gen`**.
 
 ### Unreleased
 
+### Added
+
+* Add support for jiff v1 (https://github.com/juhaku/utoipa/pull/1659)
+
 ### Fixed
 
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
 * Add `deprecated` to `OneOf`, `AllOf` and `AnyOf` schemas (https://github.com/juhaku/utoipa/pull/1678)
+* Support the unit type `()` as a generic argument, e.g. `Wrapper<()>` (https://github.com/juhaku/utoipa/pull/1680)
 
 ## 6.0.0 - Sep 23 2026
 
