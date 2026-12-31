@@ -158,6 +158,23 @@ builder! {
     }
 }
 
+/// Insert the items of `other_items` whose name is not in `items` yet.
+fn merge_missing<T>(items: &mut BTreeMap<String, T>, other_items: BTreeMap<String, T>) {
+    for (name, item) in other_items {
+        items.entry(name).or_insert(item);
+    }
+}
+
+/// Insert the extensions of `other` whose name is not in `extensions` yet.
+fn merge_missing_extensions(extensions: &mut Option<Extensions>, other: Option<Extensions>) {
+    if let Some(mut other) = other {
+        let extensions = extensions.get_or_insert_with(Extensions::default);
+        for (name, value) in other.drain() {
+            extensions.entry(name).or_insert(value);
+        }
+    }
+}
+
 impl OpenApi {
     /// Construct a new [`OpenApi`] object.
     ///
@@ -208,25 +225,21 @@ impl OpenApi {
     /// Merge `other` [`OpenApi`] consuming it and resuming it's content.
     ///
     /// Merge function will take all `self` nonexistent _`servers`, `paths`, `webhooks`,
-    /// `security_requirements`, `tags`_ and all the reusable items of _`components`_ such as
-    /// _`schemas`, `responses`, `parameters` and `security_schemes`_ from _`other`_ [`OpenApi`].
+    /// `security_requirements`, `tags`_ and _`extensions`_ from _`other`_ [`OpenApi`]. From
+    /// _`components`_ it takes all `self` nonexistent reusable items such as _`schemas`,
+    /// `responses`, `parameters`, `request_bodies` and `security_schemes`_, as well as the
+    /// _`extensions`_ of the components.
     ///
-    /// This function performs a shallow comparison for `paths`, `webhooks` and the reusable items
-    /// of `components` which means that only _`name`_ and _`path`_ is used for comparison. When
-    /// match occurs the whole item will be ignored from merged results. Only items not
-    /// found will be appended to `self`.
+    /// `paths` and `webhooks` are compared by _`path`_, and the reusable items of `components`
+    /// and the `extensions` are compared by _`name`_. This is a shallow comparison: when a match
+    /// occurs the whole item from `other` is ignored. Only items not found will be appended to
+    /// `self`.
     ///
     /// For _`servers`_, _`tags`_ and _`security_requirements`_ the whole item will be used for
     /// comparison. Items not found from `self` will be appended to `self`.
     ///
     /// **Note!** `info`, `openapi`, `external_docs` and `schema` will not be merged.
     pub fn merge(&mut self, mut other: OpenApi) {
-        fn merge_missing<T>(items: &mut BTreeMap<String, T>, other_items: BTreeMap<String, T>) {
-            for (name, item) in other_items {
-                items.entry(name).or_insert(item);
-            }
-        }
-
         if let Some(other_servers) = &mut other.servers {
             let servers = self.servers.get_or_insert(Vec::new());
             other_servers.retain(|server| !servers.contains(server));
@@ -263,7 +276,10 @@ impl OpenApi {
                 &mut components.security_schemes,
                 other_components.security_schemes,
             );
+            merge_missing_extensions(&mut components.extensions, other_components.extensions);
         }
+
+        merge_missing_extensions(&mut self.extensions, other.extensions);
 
         if let Some(other_security) = &mut other.security {
             let security = self.security.get_or_insert(Vec::new());
@@ -1677,6 +1693,36 @@ mod tests {
                 }),
                 "{kind}"
             );
+        }
+    }
+
+    #[test]
+    fn merge_extensions() {
+        fn api(description: &str, name: &str) -> OpenApi {
+            let extensions = json!({ "x-shared": description, format!("x-{name}"): description });
+            let mut api = json!({
+                "openapi": "3.2.0",
+                "info": { "title": "Api", "version": "v1" },
+                "paths": {},
+                "components": extensions,
+            });
+            for (key, value) in extensions.as_object().unwrap() {
+                api[key] = value.clone();
+            }
+            serde_json::from_value(api).unwrap()
+        }
+
+        let merged = api("from api 1", "one").merge_from(api("from api 2", "two"));
+        let merged = serde_json::to_value(merged).unwrap();
+
+        let expected = json!({
+            "x-shared": "from api 1",
+            "x-one": "from api 1",
+            "x-two": "from api 2",
+        });
+        for (key, value) in expected.as_object().unwrap() {
+            assert_eq!(&merged[key], value, "{key}");
+            assert_eq!(&merged["components"][key], value, "components {key}");
         }
     }
 
