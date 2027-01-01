@@ -26,7 +26,7 @@ uuid = { version = "1", features = ["serde"] }
 # tokio 1.55 declares rust-version 1.85 but its `parking_lot` feature (enabled by actix)
 # requires parking_lot 0.13, which needs rustc 1.95, so the MSRV-aware resolver does not
 # avoid it. Only used as a dev-dependency. Drop once MSRV >= 1.95 or tokio fixes this.
-tokio = { version = ">=1.52, <1.55" }
+tokio = { version = ">=1.52, <1.56" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(doc_cfg)'] }
