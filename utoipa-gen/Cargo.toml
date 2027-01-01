@@ -46,7 +46,7 @@ axum = { version = "0.8.4", default-features = false, features = [
 ] }
 pastey = "0.2"
 rocket = { version = "0.5", features = ["json"] }
-smallvec = { version = "1.15", features = ["serde"] }
+smallvec = { version = "2.0", features = ["serde"] }
 smallvec2 = { version = "2", features = ["serde"], package = "smallvec" }
 rust_decimal = { version = "1", default-features = false }
 bigdecimal = { version = "0.4", default-features = false }
