@@ -51,7 +51,7 @@ impl HttpServiceFactory for SwaggerUi {
                         base64::prelude::BASE64_STANDARD.encode(format!("{username}:{password}"))
                     );
                     if let Some(auth_header) = req.headers().get("Authorization") {
-                        if auth_header.to_str().unwrap() == encoded_credentials {
+                        if auth_header == encoded_credentials.as_str() {
                             return srv.call(req);
                         }
                     }
@@ -137,5 +137,46 @@ mod tests {
             .to_request();
         let resp = test::call_service(&app, req).await;
         assert!(resp.status().is_success());
+    }
+
+    #[actix_web::test]
+    async fn basic_auth_rejects_wrong_ascii_credentials() {
+        let swagger_ui =
+            SwaggerUi::new("/swagger-ui/{_:.*}").config(Config::default().basic_auth(BasicAuth {
+                username: "admin".to_string(),
+                password: "password".to_string(),
+            }));
+        let app = test::init_service(App::new().service(swagger_ui)).await;
+        let encoded_credentials = BASE64_STANDARD.encode("admin:wrong");
+        let req = test::TestRequest::get()
+            .uri("/swagger-ui/")
+            .insert_header(("Authorization", format!("Basic {encoded_credentials}")))
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[actix_web::test]
+    async fn basic_auth_rejects_non_ascii_header() {
+        let swagger_ui =
+            SwaggerUi::new("/swagger-ui/{_:.*}").config(Config::default().basic_auth(BasicAuth {
+                username: "admin".to_string(),
+                password: "password".to_string(),
+            }));
+        let app = test::init_service(App::new().service(swagger_ui)).await;
+        for value in [
+            &b"Basic \xff"[..],
+            "Basic adm\u{00ed}n:p\u{00e4}ssword".as_bytes(),
+        ] {
+            let req = test::TestRequest::get()
+                .uri("/swagger-ui/")
+                .insert_header((
+                    "Authorization",
+                    header::HeaderValue::from_bytes(value).unwrap(),
+                ))
+                .to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+        }
     }
 }

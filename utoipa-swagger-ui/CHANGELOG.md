@@ -1,5 +1,11 @@
 # Changelog - utoipa-swagger-ui
 
+## Unreleased
+
+### Fixed
+
+* Fix actix-web basic auth panicking on an `Authorization` header that is not visible ASCII (https://github.com/juhaku/utoipa/pull/1692)
+
 ## 10.0.2 - Oct 20 2026
 
 ### Changed
