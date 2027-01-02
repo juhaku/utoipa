@@ -12,6 +12,7 @@ to look into changes introduced to **`utoipa-gen`**.
 ### Fixed
 
 * Fix unsigned integer known format serialization (https://github.com/juhaku/utoipa/pull/1554)
+* Add `deprecated` to `OneOf`, `AllOf` and `AnyOf` schemas (https://github.com/juhaku/utoipa/pull/1678)
 * Support the unit type `()` as a generic argument, e.g. `Wrapper<()>` (https://github.com/juhaku/utoipa/pull/1680)
 * Fix `OpenApi::merge` and `OpenApi::nest` dropping `webhooks`, `extensions` and the `components` added in 6.0.0, such as `parameters` and `requestBodies` (https://github.com/juhaku/utoipa/pull/1690)
 

@@ -700,6 +700,10 @@ builder! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub discriminator: Option<Discriminator>,
 
+        /// Changes the [`OneOf`] deprecated status.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deprecated: Option<Deprecated>,
+
         /// Optional extensions `x-something`.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
@@ -753,6 +757,7 @@ impl Default for OneOf {
             example: Default::default(),
             examples: Default::default(),
             discriminator: Default::default(),
+            deprecated: Default::default(),
             extensions: Default::default(),
             read_only: Default::default(),
             write_only: Default::default(),
@@ -822,6 +827,11 @@ impl OneOfBuilder {
     /// Add or change write only flag for [`OneOf`].
     pub fn write_only(mut self, write_only: bool) -> Self {
         set_value!(self write_only Some(write_only))
+    }
+
+    /// Add or change deprecated status for [`OneOf`].
+    pub fn deprecated(mut self, deprecated: Option<Deprecated>) -> Self {
+        set_value!(self deprecated deprecated)
     }
 
     to_array_builder!();
@@ -897,6 +907,10 @@ builder! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub discriminator: Option<Discriminator>,
 
+        /// Changes the [`AllOf`] deprecated status.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deprecated: Option<Deprecated>,
+
         /// Optional extensions `x-something`.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
@@ -942,6 +956,7 @@ impl Default for AllOf {
             example: Default::default(),
             examples: Default::default(),
             discriminator: Default::default(),
+            deprecated: Default::default(),
             extensions: Default::default(),
         }
     }
@@ -999,6 +1014,11 @@ impl AllOfBuilder {
     /// Add openapi extensions (`x-something`) for [`AllOf`].
     pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
         set_value!(self extensions extensions)
+    }
+
+    /// Add or change deprecated status for [`AllOf`].
+    pub fn deprecated(mut self, deprecated: Option<Deprecated>) -> Self {
+        set_value!(self deprecated deprecated)
     }
 
     to_array_builder!();
@@ -1070,6 +1090,10 @@ builder! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub discriminator: Option<Discriminator>,
 
+        /// Changes the [`AnyOf`] deprecated status.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub deprecated: Option<Deprecated>,
+
         /// Optional extensions `x-something`.
         #[serde(skip_serializing_if = "Option::is_none", flatten)]
         pub extensions: Option<Extensions>,
@@ -1114,6 +1138,7 @@ impl Default for AnyOf {
             example: Default::default(),
             examples: Default::default(),
             discriminator: Default::default(),
+            deprecated: Default::default(),
             extensions: Default::default(),
         }
     }
@@ -1166,6 +1191,11 @@ impl AnyOfBuilder {
     /// Add openapi extensions (`x-something`) for [`AnyOf`].
     pub fn extensions(mut self, extensions: Option<Extensions>) -> Self {
         set_value!(self extensions extensions)
+    }
+
+    /// Add or change deprecated status for [`AnyOf`].
+    pub fn deprecated(mut self, deprecated: Option<Deprecated>) -> Self {
+        set_value!(self deprecated deprecated)
     }
 
     to_array_builder!();
@@ -3035,6 +3065,46 @@ mod tests {
         println!("{json_de_str}");
         assert!(json_str.contains("\"anyOf\""));
         assert_eq!(json_str, json_de_str);
+    }
+
+    #[test]
+    fn serialize_deserialize_composite_schemas_deprecated() {
+        let item = || RefOr::Ref(Ref::new("#/components/schemas/Foo"));
+        let schemas = [
+            Schema::OneOf(
+                OneOfBuilder::new()
+                    .item(item())
+                    .deprecated(Some(Deprecated::True))
+                    .build(),
+            ),
+            Schema::AllOf(
+                AllOfBuilder::new()
+                    .item(item())
+                    .deprecated(Some(Deprecated::True))
+                    .build(),
+            ),
+            Schema::AnyOf(
+                AnyOfBuilder::new()
+                    .item(item())
+                    .deprecated(Some(Deprecated::True))
+                    .build(),
+            ),
+        ];
+
+        for schema in schemas {
+            let value = serde_json::to_value(&schema).expect("schema should serialize");
+            assert_eq!(value["deprecated"], json!(true), "{value}");
+
+            let deserialized: Schema =
+                serde_json::from_value(value.clone()).expect("schema should deserialize");
+            let reserialized =
+                serde_json::to_value(&deserialized).expect("schema should serialize");
+            assert_eq!(reserialized, value);
+        }
+
+        let not_deprecated = serde_json::to_value(OneOfBuilder::new().item(item()).build())
+            .expect("schema should serialize");
+        assert!(not_deprecated.get("deprecated").is_none());
     }
 
     #[test]
