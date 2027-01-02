@@ -4,7 +4,7 @@ use serde::{
     de::{Error, Expected, Visitor},
     Deserialize, Deserializer, Serialize, Serializer,
 };
-use std::fmt::Formatter;
+use std::{collections::BTreeMap, fmt::Formatter};
 
 use self::path::PathsMap;
 pub use self::{
@@ -158,6 +158,23 @@ builder! {
     }
 }
 
+/// Insert the items of `other_items` whose name is not in `items` yet.
+fn merge_missing<T>(items: &mut BTreeMap<String, T>, other_items: BTreeMap<String, T>) {
+    for (name, item) in other_items {
+        items.entry(name).or_insert(item);
+    }
+}
+
+/// Insert the extensions of `other` whose name is not in `extensions` yet.
+fn merge_missing_extensions(extensions: &mut Option<Extensions>, other: Option<Extensions>) {
+    if let Some(mut other) = other {
+        let extensions = extensions.get_or_insert_with(Extensions::default);
+        for (name, value) in other.drain() {
+            extensions.entry(name).or_insert(value);
+        }
+    }
+}
+
 impl OpenApi {
     /// Construct a new [`OpenApi`] object.
     ///
@@ -207,13 +224,16 @@ impl OpenApi {
 
     /// Merge `other` [`OpenApi`] consuming it and resuming it's content.
     ///
-    /// Merge function will take all `self` nonexistent _`servers`, `paths`, `schemas`, `responses`,
-    /// `security_schemes`, `security_requirements` and `tags`_ from _`other`_ [`OpenApi`].
+    /// Merge function will take all `self` nonexistent _`servers`, `paths`, `webhooks`,
+    /// `security_requirements`, `tags`_ and _`extensions`_ from _`other`_ [`OpenApi`]. From
+    /// _`components`_ it takes all `self` nonexistent reusable items such as _`schemas`,
+    /// `responses`, `parameters`, `request_bodies` and `security_schemes`_, as well as the
+    /// _`extensions`_ of the components.
     ///
-    /// This function performs a shallow comparison for `paths`, `schemas`, `responses` and
-    /// `security schemes` which means that only _`name`_ and _`path`_ is used for comparison. When
-    /// match occurs the whole item will be ignored from merged results. Only items not
-    /// found will be appended to `self`.
+    /// `paths` and `webhooks` are compared by _`path`_, and the reusable items of `components`
+    /// and the `extensions` are compared by _`name`_. This is a shallow comparison: when a match
+    /// occurs the whole item from `other` is ignored. Only items not found will be appended to
+    /// `self`.
     ///
     /// For _`servers`_, _`tags`_ and _`security_requirements`_ the whole item will be used for
     /// comparison. Items not found from `self` will be appended to `self`.
@@ -230,26 +250,36 @@ impl OpenApi {
             self.paths.merge(other.paths);
         };
 
-        if let Some(other_components) = &mut other.components {
+        if let Some(other_webhooks) = other.webhooks {
+            self.webhooks
+                .get_or_insert_with(Paths::new)
+                .merge(other_webhooks);
+        }
+
+        if let Some(other_components) = other.components {
             let components = self.components.get_or_insert(Components::default());
 
-            other_components
-                .schemas
-                .retain(|name, _| !components.schemas.contains_key(name));
-            components.schemas.append(&mut other_components.schemas);
-
-            other_components
-                .responses
-                .retain(|name, _| !components.responses.contains_key(name));
-            components.responses.append(&mut other_components.responses);
-
-            other_components
-                .security_schemes
-                .retain(|name, _| !components.security_schemes.contains_key(name));
-            components
-                .security_schemes
-                .append(&mut other_components.security_schemes);
+            merge_missing(&mut components.schemas, other_components.schemas);
+            merge_missing(&mut components.responses, other_components.responses);
+            merge_missing(&mut components.parameters, other_components.parameters);
+            merge_missing(&mut components.examples, other_components.examples);
+            merge_missing(
+                &mut components.request_bodies,
+                other_components.request_bodies,
+            );
+            merge_missing(&mut components.headers, other_components.headers);
+            merge_missing(&mut components.links, other_components.links);
+            merge_missing(&mut components.callbacks, other_components.callbacks);
+            merge_missing(&mut components.path_items, other_components.path_items);
+            merge_missing(&mut components.media_types, other_components.media_types);
+            merge_missing(
+                &mut components.security_schemes,
+                other_components.security_schemes,
+            );
+            merge_missing_extensions(&mut components.extensions, other_components.extensions);
         }
+
+        merge_missing_extensions(&mut self.extensions, other.extensions);
 
         if let Some(other_security) = &mut other.security {
             let security = self.security.get_or_insert(Vec::new());
@@ -776,7 +806,6 @@ mod tests {
     };
     use insta::assert_json_snapshot;
     use serde_json::json;
-    use std::collections::BTreeMap;
 
     use super::{response::Response, *};
 
@@ -1601,6 +1630,100 @@ mod tests {
         assert_json_snapshot!(api_1, {
             ".paths" => insta::sorted_redaction()
         });
+    }
+
+    #[test]
+    fn merge_reusable_components_and_webhooks() {
+        fn api(description: &str, name: &str) -> OpenApi {
+            let path_item = json!({ "description": description });
+            let components = json!({
+                "parameters": { "name": "p", "in": "query", "required": false, "description": description },
+                "examples": { "description": description },
+                "requestBodies": { "content": {}, "description": description },
+                "headers": { "description": description },
+                "links": { "parameters": {}, "description": description },
+                "callbacks": { "{$request.body#/url}": path_item },
+                "pathItems": path_item,
+                "mediaTypes": { "description": description },
+            });
+            let components = components
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(kind, item)| (kind.clone(), json!({ "shared": item, name: item })))
+                .collect::<serde_json::Map<_, _>>();
+
+            serde_json::from_value(json!({
+                "openapi": "3.2.0",
+                "info": { "title": "Api", "version": "v1" },
+                "paths": {},
+                "webhooks": { "shared": path_item, name: path_item },
+                "components": components,
+            }))
+            .unwrap()
+        }
+
+        let api_1 = api("from api 1", "one");
+        let api_2 = api("from api 2", "two");
+        let expected_1 = serde_json::to_value(&api_1).unwrap();
+        let expected_2 = serde_json::to_value(&api_2).unwrap();
+
+        let merged = serde_json::to_value(api_1.merge_from(api_2)).unwrap();
+
+        for kind in [
+            "/webhooks",
+            "/components/parameters",
+            "/components/examples",
+            "/components/requestBodies",
+            "/components/headers",
+            "/components/links",
+            "/components/callbacks",
+            "/components/pathItems",
+            "/components/mediaTypes",
+        ] {
+            let expected_1 = expected_1.pointer(kind).unwrap();
+            let expected_2 = expected_2.pointer(kind).unwrap();
+
+            assert_eq!(
+                merged.pointer(kind).unwrap(),
+                &json!({
+                    "shared": expected_1["shared"],
+                    "one": expected_1["one"],
+                    "two": expected_2["two"],
+                }),
+                "{kind}"
+            );
+        }
+    }
+
+    #[test]
+    fn merge_extensions() {
+        fn api(description: &str, name: &str) -> OpenApi {
+            let extensions = json!({ "x-shared": description, format!("x-{name}"): description });
+            let mut api = json!({
+                "openapi": "3.2.0",
+                "info": { "title": "Api", "version": "v1" },
+                "paths": {},
+                "components": extensions,
+            });
+            for (key, value) in extensions.as_object().unwrap() {
+                api[key] = value.clone();
+            }
+            serde_json::from_value(api).unwrap()
+        }
+
+        let merged = api("from api 1", "one").merge_from(api("from api 2", "two"));
+        let merged = serde_json::to_value(merged).unwrap();
+
+        let expected = json!({
+            "x-shared": "from api 1",
+            "x-one": "from api 1",
+            "x-two": "from api 2",
+        });
+        for (key, value) in expected.as_object().unwrap() {
+            assert_eq!(&merged[key], value, "{key}");
+            assert_eq!(&merged["components"][key], value, "components {key}");
+        }
     }
 
     #[test]
